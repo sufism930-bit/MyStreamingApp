@@ -3,21 +3,77 @@ package com.myapp.streamingapp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
                     setContent {
                                 MaterialTheme {
-                                                Surface(modifier = Modifier.fillMaxSize()) {
-                                                                    Text("Hello, MyStreamingApp! 🎬")
-                                                                                    }
-                                                                                                }
-                                                                                                        }
-                                                                                                            }
-                                                                                                            }
+                                                AppRoot()
+                                                            }
+                                                                    }
+                                                                        }
+                                                                        }
+
+                                                                        data class NavItem(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+                                                                        val navItems = listOf(
+                                                                            NavItem("home", "Home", Icons.Filled.Home),
+                                                                                NavItem("search", "Search", Icons.Filled.Search),
+                                                                                    NavItem("library", "Library", Icons.Filled.List),
+                                                                                        NavItem("settings", "Settings", Icons.Filled.Settings)
+                                                                                        )
+
+                                                                                        @Composable
+                                                                                        fun AppRoot() {
+                                                                                            val navController: NavHostController = rememberNavController()
+
+                                                                                                Scaffold(
+                                                                                                        bottomBar = {
+                                                                                                                    NavigationBar {
+                                                                                                                                    val backStackEntry by navController.currentBackStackEntryAsState()
+                                                                                                                                                    val currentRoute = backStackEntry?.destination?.route
+
+                                                                                                                                                                    navItems.forEach { item ->
+                                                                                                                                                                                        NavigationBarItem(
+                                                                                                                                                                                                                selected = currentRoute == item.route,
+                                                                                                                                                                                                                                        onClick = {
+                                                                                                                                                                                                                                                                    navController.navigate(item.route) {
+                                                                                                                                                                                                                                                                                                    popUpTo(navController.graph.startDestinationId)
+                                                                                                                                                                                                                                                                                                                                    launchSingleTop = true
+                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                        },
+                                                                                                                                                                                                                                                                                                                                                                                                                icon = { Icon(item.icon, contentDescription = item.label) },
+                                                                                                                                                                                                                                                                                                                                                                                                                                        label = { Text(item.label) }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                            )
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ) { innerPadding ->
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            NavHost(
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        navController = navController,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    startDestination = "home",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                modifier = Modifier.padding(innerPadding)
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    composable("home") { HomeScreen() }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                composable("search") { SearchScreen() }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            composable("library") { LibraryScreen() }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        composable("settings") { SettingsScreen() }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
