@@ -382,7 +382,7 @@ private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: (
                 Text("${index + 1} / $total", color = MutedText, fontSize = 11.sp)
                 IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.ChevronRight, contentDescription = "Next featured title", tint = Color.White) }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = onClick, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = activeAccent, contentColor = Color(0xFF09090B)), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) { Text("Explore  ›", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                Button(onClick = onClick, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF09090B)), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) { Text("Explore  ›", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -408,7 +408,7 @@ private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, o
                 Column(Modifier.width(126.dp).clickable { onOpenContent(movie.id, movie.contentType) }) {
                     val poster = movie.imageUrl ?: tmdbImage(movie.poster_path)
                     if (poster != null) AsyncImage(model = poster, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, activeAccent.copy(alpha = 0.42f), RoundedCornerShape(12.dp)).background(SurfaceBlack))
+                        modifier = Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).background(SurfaceBlack))
                     else Box(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(9.dp)).background(SurfaceBlack), contentAlignment = Alignment.Center) {
                         Text("No poster", color = MutedText, fontSize = 11.sp)
                     }
