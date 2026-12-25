@@ -74,6 +74,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
     var error by remember { mutableStateOf<String?>(null) }
     var reloadToken by remember { mutableIntStateOf(0) }
     var featuredIndex by remember { mutableIntStateOf(0) }
+    val currentYear = java.time.LocalDate.now().year
 
     LaunchedEffect(apiKey, activeProfileId, watchlist, reloadToken) {
         if (apiKey.isBlank()) {
@@ -97,7 +98,6 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         popularMovies = popularMoviesTask.await()
         popularTv = popularTvTask.await()
 
-        val currentYear = java.time.LocalDate.now().year
         val movieReleaseTask = async { runCatching { TmdbApi.service.getMovieReleases(apiKey, "$currentYear-01-01", "$currentYear-12-31").results }.getOrDefault(emptyList()) }
         val seriesReleaseTask = async { runCatching { TmdbApi.service.getTvReleases(apiKey, "$currentYear-01-01", "$currentYear-12-31").results.map { it.copy(media_type = "tv") } }.getOrDefault(emptyList()) }
         val trendingAnimeTask = async { runCatching { AniListApi.browseAnime("TRENDING_DESC", format = "TV").take(20) }.getOrDefault(emptyList()) }
