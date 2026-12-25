@@ -54,7 +54,8 @@ data class MovieDetails(
     fun asMovie(mediaType: String = "movie") = Movie(
         id = id, title = title, name = name, poster_path = poster_path,
         backdrop_path = backdrop_path, overview = overview, vote_average = vote_average,
-        release_date = release_date, first_air_date = first_air_date, media_type = mediaType
+        release_date = release_date, first_air_date = first_air_date, media_type = mediaType,
+        imageUrl = posterUrl
     )
 }
 
