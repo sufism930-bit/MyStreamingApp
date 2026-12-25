@@ -99,7 +99,7 @@ fun AppRoot() {
         }
     ) { padding ->
         NavHost(navController, startDestination = "home", modifier = Modifier.padding(padding)) {
-            composable("home") { HomeScreen() }
+            composable("home") { HomeScreen(onOpenTmdbSettings = { navController.navigate("tmdb_settings") }) }
             composable("search") { SearchScreen() }
             composable("library") { LibraryScreen() }
             composable("settings") {
