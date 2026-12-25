@@ -124,7 +124,7 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
                         selected = selectedFilter == filter, onClick = { selectedFilter = filter },
                         label = { Text(filter) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFF48151B),
+                            selectedContainerColor = dynamicAccent.copy(alpha = 0.24f),
                             selectedLabelColor = Color.White, labelColor = SearchMuted
                         )
                     )
