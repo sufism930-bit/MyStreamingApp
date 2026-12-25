@@ -71,7 +71,7 @@ fun LibraryScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }, onBrowse: ()
                             Text("View details", color = activeAccent, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                         }
                         IconButton(onClick = { SmflixHaptics.perform(context, hapticIntensity); scope.launch { ApiKeyManager.removeFromWatchlist(context, activeProfileId, movie.id, movie.contentType) } }) {
-                            Text("×", color = LibraryRed, fontSize = 24.sp)
+                            Text("×", color = activeAccent, fontSize = 24.sp)
                         }
                     }
                 }
