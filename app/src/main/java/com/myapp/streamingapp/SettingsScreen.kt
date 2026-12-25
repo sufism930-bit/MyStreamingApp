@@ -34,6 +34,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val refreshRate by SmflixUiPreferences.refreshRate(context).collectAsState(initial = "Auto")
     val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
+    val animationMode by SmflixUiPreferences.animationMode(context).collectAsState(initial = "On")
     var query by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf("Appearance & Personalization") }
     var accent by remember { mutableStateOf("Purple") }
@@ -154,7 +155,7 @@ fun SettingsScreen(
                                 DemoToggle("Dynamic Theme", switches, ::setSwitch)
                                 DemoChoice("App Language", "English", listOf("English", "Hindi", "Japanese"))
                                 DemoChoice("Poster Display Style", "Default", listOf("Default", "Compact", "Large"))
-                                DemoChoice("Animation Effects", "On", listOf("On", "Reduced", "Off"))
+                                PersistentChoice("Animation Effects", animationMode, listOf("On", "Reduced", "Off")) { scope.launch { SmflixUiPreferences.setAnimationMode(context, it) } }
                                 PersistentChoice("Display Refresh Rate", refreshRate, listOf("Auto", "60 Hz", "120 Hz")) { scope.launch { SmflixUiPreferences.setRefreshRate(context, it) } }
                                 PersistentChoice("Haptic Intensity", hapticIntensity, listOf("Off", "Light", "Strong")) { scope.launch { SmflixUiPreferences.setHapticIntensity(context, it) } }
                                 DemoNote("Refresh rate is a request to Android; the display and system decide which supported mode can be used.")
