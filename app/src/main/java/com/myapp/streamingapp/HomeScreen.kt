@@ -1,6 +1,7 @@
 package com.myapp.streamingapp
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,7 +34,7 @@ private fun tmdbImage(path: String?, size: String = "w500"): String? =
     path?.takeIf { it.isNotBlank() }?.let { "https://image.tmdb.org/t/p/$size$it" }
 
 @Composable
-fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}) {
+fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenMovie: (Int) -> Unit = {}) {
     val context = LocalContext.current
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     var trending by remember { mutableStateOf<List<Movie>>(emptyList()) }
@@ -109,12 +110,12 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}) {
                         }
                     }
                 }
-                trending.firstOrNull()?.let { featured -> item { FeaturedHero(featured) } }
+                trending.firstOrNull()?.let { featured -> item { FeaturedHero(featured) { onOpenMovie(featured.id) } } }
                 if (trending.isNotEmpty()) {
-                    item { MovieSection("Trending This Week", "Popular with viewers right now", trending) }
+                    item { MovieSection("Trending This Week", "Popular with viewers right now", trending, onOpenMovie) }
                 }
                 if (popular.isNotEmpty()) {
-                    item { MovieSection("Popular Movies", "More movies to discover", popular) }
+                    item { MovieSection("Popular Movies", "More movies to discover", popular, onOpenMovie) }
                 }
                 if (!loading && error == null && trending.isEmpty() && popular.isEmpty()) {
                     item {
@@ -154,9 +155,9 @@ private fun TmdbSetupPrompt(onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun FeaturedHero(movie: Movie) {
+private fun FeaturedHero(movie: Movie, onClick: () -> Unit) {
     val image = tmdbImage(movie.backdrop_path, "w780") ?: tmdbImage(movie.poster_path, "w500")
-    Box(modifier = Modifier.fillMaxWidth().height(440.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().height(440.dp).clickable(onClick = onClick)) {
         if (image != null) {
             AsyncImage(
                 model = image,
@@ -218,7 +219,7 @@ private fun FeaturedHero(movie: Movie) {
 }
 
 @Composable
-private fun MovieSection(title: String, subtitle: String, movies: List<Movie>) {
+private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, onOpenMovie: (Int) -> Unit) {
     Column(modifier = Modifier.padding(top = 22.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -234,7 +235,7 @@ private fun MovieSection(title: String, subtitle: String, movies: List<Movie>) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             movies.forEach { movie ->
-                Column(modifier = Modifier.width(126.dp)) {
+                Column(modifier = Modifier.width(126.dp).clickable { onOpenMovie(movie.id) }) {
                     val poster = tmdbImage(movie.poster_path)
                     if (poster != null) {
                         AsyncImage(
