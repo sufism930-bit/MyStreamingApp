@@ -185,14 +185,15 @@ object AniListApi {
         status: String? = null,
         format: String? = null
     ): List<Movie> {
+        val dollar = '$'
         val query = """
-            query (${'${'}' {
+            query (${dollar}year: Int, ${dollar}status: MediaStatus, ${dollar}format: MediaFormat) {
               Page(page: 1, perPage: 20) {
                 media(
                   type: ANIME,
-                  seasonYear: ${'
-                  status: ${'
-                  format: ${'
+                  seasonYear: ${dollar}year,
+                  status: ${dollar}status,
+                  format: ${dollar}format,
                   sort: [${sort}]
                 ) {
                   id title { romaji english native }
