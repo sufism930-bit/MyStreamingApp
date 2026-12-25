@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +70,9 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
     var seriesFranchises by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var animeFranchises by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var recommendations by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var selectedFolder by remember { mutableStateOf<Pair<String, List<Movie>>?>(null) }
+    var animeFormats by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
+    var animeGenres by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var genreRows by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -82,7 +86,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
             popularMovies = emptyList(); popularTv = emptyList()
             newMovies = emptyList(); newSeries = emptyList()
             trendingAnime = emptyList(); popularAnime = emptyList(); airingAnime = emptyList(); animeMovies = emptyList()
-            animeYears = emptyMap(); movieFranchises = emptyMap(); seriesFranchises = emptyMap(); animeFranchises = emptyMap()
+            animeYears = emptyMap(); animeFormats = emptyMap(); animeGenres = emptyMap(); movieFranchises = emptyMap(); seriesFranchises = emptyMap(); animeFranchises = emptyMap()
             recommendations = emptyList(); genreRows = emptyMap()
             loading = false; error = null
             return@LaunchedEffect
@@ -105,13 +109,37 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         val airingAnimeTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", status = "RELEASING", format = "TV").take(20) }.getOrDefault(emptyList()) }
         val animeMoviesTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = currentYear, format = "MOVIE").take(20) }.getOrDefault(emptyList()) }
         val yearTasks = (2024..currentYear).reversed().associateWith { year ->
-            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = year, format = "TV").take(20) }.getOrDefault(emptyList()) }
+            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = year, format = "TV").take(30) }.getOrDefault(emptyList()) }
         }
-        val franchiseNames = listOf("Marvel", "DC", "Star Wars", "Harry Potter", "MonsterVerse")
+        val animeFormatNames = listOf("TV", "TV_SHORT", "MOVIE", "OVA", "ONA", "SPECIAL", "MUSIC")
+        val animeFormatTasks = animeFormatNames.associateWith { format ->
+            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", format = format).take(30) }.getOrDefault(emptyList()) }
+        }
+        val animeGenreNames = listOf("Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mystery", "Psychological", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller", "Mecha", "Music", "Historical", "School", "Mahou Shoujo", "Isekai")
+        val animeGenreTasks = animeGenreNames.associateWith { genre ->
+            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", genre = genre).take(30) }.getOrDefault(emptyList()) }
+        }
+        val franchiseNames = listOf(
+            "Marvel", "DC", "Star Wars", "Harry Potter", "MonsterVerse", "Fast & Furious", "Jurassic Park",
+            "Transformers", "Avatar", "Alien", "Predator", "Terminator", "Mission: Impossible", "James Bond",
+            "Rocky", "Creed", "The Lord of the Rings", "The Hobbit", "Dune", "The Hunger Games", "Twilight",
+            "The Maze Runner", "The Matrix", "John Wick", "Pirates of the Caribbean", "The Mummy", "Resident Evil",
+            "Planet of the Apes", "Mad Max", "Toy Story", "Shrek", "Kung Fu Panda", "How to Train Your Dragon",
+            "Despicable Me", "Ice Age", "Hotel Transylvania", "The Conjuring", "Insidious", "Saw", "Scream",
+            "The Walking Dead", "Star Trek", "Game of Thrones", "House of the Dragon", "The Witcher",
+            "Breaking Bad", "Yellowstone", "Power Rangers", "The Karate Kid", "The Expendables"
+        )
         val tmdbFranchiseTasks = franchiseNames.associateWith { name ->
             async { runCatching { TmdbApi.service.searchMovies(apiKey, name).results.filter { it.media_type == "movie" || it.media_type == "tv" } }.getOrDefault(emptyList()) }
         }
-        val animeFranchiseNames = listOf("Dragon Ball", "Naruto", "One Piece", "Demon Slayer")
+        val animeFranchiseNames = listOf(
+            "Dragon Ball", "Naruto", "Boruto", "One Piece", "Bleach", "Pokémon", "Digimon", "Gundam",
+            "Fate", "JoJo's Bizarre Adventure", "Attack on Titan", "Demon Slayer", "My Hero Academia",
+            "Jujutsu Kaisen", "Sword Art Online", "Neon Genesis Evangelion", "Sailor Moon", "Yu-Gi-Oh!",
+            "Detective Conan", "Fullmetal Alchemist", "Hunter x Hunter", "Tokyo Ghoul", "Black Clover",
+            "Fairy Tail", "Haikyu!!", "Chainsaw Man", "Spy x Family", "One Punch Man", "Inuyasha",
+            "Beyblade", "Doraemon", "Crayon Shin-chan"
+        )
         val animeFranchiseTasks = animeFranchiseNames.associateWith { name ->
             async { runCatching { AniListApi.searchAnime(name).take(20) }.getOrDefault(emptyList()) }
         }
@@ -122,6 +150,8 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         airingAnime = airingAnimeTask.await()
         animeMovies = animeMoviesTask.await()
         animeYears = yearTasks.mapValues { it.value.await() }
+        animeFormats = animeFormatTasks.mapValues { it.value.await() }
+        animeGenres = animeGenreTasks.mapValues { it.value.await() }
         val franchiseResults = tmdbFranchiseTasks.mapValues { it.value.await() }
         movieFranchises = franchiseResults.mapValues { (_, list) -> list.filter { it.contentType == "movie" }.distinctBy { it.id }.take(20) }
         seriesFranchises = franchiseResults.mapValues { (_, list) -> list.filter { it.contentType == "tv" }.distinctBy { it.id }.take(20) }
@@ -200,20 +230,24 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                 if (popularAnime.isNotEmpty()) item { MovieSection("Popular Anime", "Popular anime series", popularAnime, onOpenContent) }
                 if (airingAnime.isNotEmpty()) item { MovieSection("Currently Airing Anime", "Anime with releasing status", airingAnime, onOpenContent) }
                 if (animeMovies.isNotEmpty()) item { MovieSection("New & Popular Anime Movies • $currentYear", "Popular anime films from $currentYear", animeMovies, onOpenContent) }
-                animeYears.forEach { (year, titles) ->
-                    if (titles.isNotEmpty()) item { MovieSection("Anime Series • $year", "TV anime that started in $year", titles, onOpenContent) }
+
+                if (animeFormats.values.any { it.isNotEmpty() }) item {
+                    FolderSection("ANIME TYPES / FORMATS", animeFormats.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
-                if (movieFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("MOVIE UNIVERSES") }
-                movieFranchises.forEach { (name, titles) ->
-                    if (titles.isNotEmpty()) item { MovieSection("$name • Movies", "Explore the $name movie collection", titles, onOpenContent) }
+                if (animeGenres.values.any { it.isNotEmpty() }) item {
+                    FolderSection("ANIME GENRES & THEMES", animeGenres.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
-                if (seriesFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("SERIES UNIVERSES") }
-                seriesFranchises.forEach { (name, titles) ->
-                    if (titles.isNotEmpty()) item { MovieSection("$name • Series", "Explore $name television titles", titles, onOpenContent) }
+                if (animeYears.values.any { it.isNotEmpty() }) item {
+                    FolderSection("ANIME YEAR-WISE COLLECTIONS", animeYears.toList().sortedByDescending { it.first }.map { it.first.toString() to it.second }.filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
-                if (animeFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("ANIME UNIVERSES") }
-                animeFranchises.forEach { (name, titles) ->
-                    if (titles.isNotEmpty()) item { MovieSection("$name • Anime", "Explore the $name anime collection", titles, onOpenContent) }
+                if (movieFranchises.values.any { it.isNotEmpty() }) item {
+                    FolderSection("MOVIE UNIVERSES & FRANCHISES", movieFranchises.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
+                }
+                if (seriesFranchises.values.any { it.isNotEmpty() }) item {
+                    FolderSection("SERIES UNIVERSES & FRANCHISES", seriesFranchises.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
+                }
+                if (animeFranchises.values.any { it.isNotEmpty() }) item {
+                    FolderSection("ANIME UNIVERSES & FRANCHISES", animeFranchises.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
                 homeGenres.forEach { genre ->
                     val items = genreRows[genre.title].orEmpty()
@@ -223,14 +257,71 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                     Text("Abhi content nahi mil raha. Retry karke dekhein.", color = MutedText, modifier = Modifier.padding(24.dp))
                 }
             }
+
+        }
+        selectedFolder?.let { folder ->
+            FolderContentsDialog(folder.first, folder.second, onDismiss = { selectedFolder = null }, onOpenContent = onOpenContent)
         }
     }
 }
 
 @Composable
-private fun CollectionHeading(title: String) {
-    Text(title, color = AccentRed, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-        modifier = Modifier.padding(start = 20.dp, top = 28.dp, bottom = 2.dp))
+private fun FolderSection(title: String, folders: List<Pair<String, List<Movie>>>, onOpen: (Pair<String, List<Movie>>) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        Text(title, color = AccentRed, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
+        folders.forEach { folder ->
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onOpen(folder) },
+                color = SurfaceBlack, shape = RoundedCornerShape(10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("📁", fontSize = 22.sp)
+                    Spacer(Modifier.width(13.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(folder.first, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(folder.second.size.toString() + " titles available", color = MutedText, fontSize = 10.sp)
+                    }
+                    Icon(Icons.Default.ChevronRight, contentDescription = "Open folder", tint = MutedText)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderContentsDialog(title: String, movies: List<Movie>, onDismiss: () -> Unit, onOpenContent: (Int, String) -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(color = SurfaceBlack, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 620.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📁  " + title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Close", color = AccentRed) }
+                }
+                Text(movies.size.toString() + " titles", color = MutedText, fontSize = 11.sp)
+                Spacer(Modifier.height(10.dp))
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(movies, key = { it.contentType + "-" + it.id }) { movie ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF20232D))
+                                .clickable { onOpenContent(movie.id, movie.contentType) }.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val poster = movie.imageUrl ?: tmdbImage(movie.poster_path, "w185")
+                            if (poster != null) AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(48.dp, 66.dp).clip(RoundedCornerShape(5.dp)))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(movie.displayTitle, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text((movie.displayDate?.take(4) ?: "Year unknown") + " • " + movie.contentType.uppercase(), color = MutedText, fontSize = 10.sp)
+                            }
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MutedText)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
