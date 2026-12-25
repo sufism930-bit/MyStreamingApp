@@ -31,7 +31,7 @@ private val SearchRed = Color(0xFFE50914)
 private val SearchMuted = Color(0xFF9A9DA8)
 
 @Composable
-fun SearchScreen(onOpenMovie: (Int) -> Unit = {}) {
+fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     var query by remember { mutableStateOf("") }
@@ -47,16 +47,12 @@ fun SearchScreen(onOpenMovie: (Int) -> Unit = {}) {
             error = null
             return@LaunchedEffect
         }
-
         delay(400)
         loading = true
         error = null
         try {
-            results = TmdbApi.service.searchMovies(
-                apiKey = apiKey,
-                query = searchTerm,
-                includeAdult = false
-            ).results
+            results = TmdbApi.service.searchMovies(apiKey, searchTerm, includeAdult = false)
+                .results.filter { it.media_type == "movie" || it.media_type == "tv" }
         } catch (exception: HttpException) {
             error = when (exception.code()) {
                 401, 403 -> "TMDB API key invalid hai. Settings mein key verify karein."
@@ -73,67 +69,39 @@ fun SearchScreen(onOpenMovie: (Int) -> Unit = {}) {
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(SearchBackground)
-            .padding(horizontal = 18.dp, vertical = 16.dp)
-    ) {
-        Text(
-            "Discover Movies",
-            color = Color.White,
-            fontSize = 25.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
-        Text(
-            "Find your next favourite movie",
-            color = SearchMuted,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
-        )
-
+    Column(Modifier.fillMaxSize().background(SearchBackground).padding(horizontal = 18.dp, vertical = 16.dp)) {
+        Text("Discover Movies & Anime", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Search movies, anime and TV series", color = SearchMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
         OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            placeholder = { Text("Search movies...", color = SearchMuted) },
+            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text("Search movies, anime, series...", color = SearchMuted) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = SearchMuted) },
             trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { query = "" }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear search", tint = SearchMuted)
-                    }
+                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                    Icon(Icons.Default.Close, contentDescription = "Clear search", tint = SearchMuted)
                 }
             },
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                cursorColor = SearchRed,
-                focusedBorderColor = SearchRed,
-                unfocusedBorderColor = SearchSurface,
-                focusedContainerColor = SearchSurface,
-                unfocusedContainerColor = SearchSurface
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = SearchRed,
+                focusedBorderColor = SearchRed, unfocusedBorderColor = SearchSurface,
+                focusedContainerColor = SearchSurface, unfocusedContainerColor = SearchSurface
             )
         )
-
         when {
             apiKey.isBlank() -> SearchMessage("Pehle Settings mein TMDB API key connect karein.")
-            query.trim().length < 2 -> SearchMessage("Movie search karne ke liye kam se kam 2 letters likhein.")
-            loading -> Box(
-                modifier = Modifier.fillMaxWidth().padding(top = 36.dp),
-                contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator(color = SearchRed) }
+            query.trim().length < 2 -> SearchMessage("Search ke liye kam se kam 2 letters likhein.")
+            loading -> Box(Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = SearchRed)
+            }
             error != null -> SearchMessage(error.orEmpty())
-            results.isEmpty() -> SearchMessage("Koi movie nahi mili. Spelling check karke dobara try karein.")
+            results.isEmpty() -> SearchMessage("Koi result nahi mila. Spelling check karke dobara try karein.")
             else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 18.dp, bottom = 24.dp),
+                modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 18.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                items(results, key = { it.id }) { movie ->
-                    MovieSearchResult(movie) { onOpenMovie(movie.id) }
+                items(results, key = { "${it.contentType}-${it.id}" }) { item ->
+                    SearchResultRow(item) { onOpenMovie(item.id, item.contentType) }
                 }
             }
         }
@@ -142,74 +110,35 @@ fun SearchScreen(onOpenMovie: (Int) -> Unit = {}) {
 
 @Composable
 private fun SearchMessage(message: String) {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 36.dp),
-        contentAlignment = Alignment.Center
-    ) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 36.dp), contentAlignment = Alignment.Center) {
         Text(message, color = SearchMuted, fontSize = 14.sp)
     }
 }
 
 @Composable
-private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
+private fun SearchResultRow(item: Movie, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(SearchSurface)
-            .clickable(onClick = onClick)
-            .padding(10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(SearchSurface)
+            .clickable(onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.Top
     ) {
-        val poster = movie.poster_path?.takeIf { it.isNotBlank() }
-            ?.let { "https://image.tmdb.org/t/p/w342$it" }
-
-        if (poster != null) {
-            AsyncImage(
-                model = poster,
-                contentDescription = movie.title ?: "Movie poster",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(width = 92.dp, height = 132.dp).clip(RoundedCornerShape(8.dp))
-            )
-        } else {
-            Box(
-                modifier = Modifier.size(width = 92.dp, height = 132.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF252936)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("No poster", color = SearchMuted, fontSize = 11.sp)
-            }
+        val poster = item.poster_path?.takeIf { it.isNotBlank() }?.let { "https://image.tmdb.org/t/p/w342$it" }
+        if (poster != null) AsyncImage(
+            model = poster, contentDescription = item.displayTitle, contentScale = ContentScale.Crop,
+            modifier = Modifier.size(92.dp, 132.dp).clip(RoundedCornerShape(8.dp))
+        ) else Box(Modifier.size(92.dp, 132.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF252936)), contentAlignment = Alignment.Center) {
+            Text("No poster", color = SearchMuted, fontSize = 11.sp)
         }
-
-        Column(
-            modifier = Modifier.weight(1f).padding(start = 12.dp, top = 3.dp)
-        ) {
+        Column(Modifier.weight(1f).padding(start = 12.dp, top = 3.dp)) {
+            Text(item.displayTitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                movie.title ?: "Untitled",
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                "${if (item.contentType == "tv") "TV / Anime" else "Movie"}  •  ${item.displayDate?.take(4) ?: "Year unavailable"}  •  ★ ${item.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
+                color = Color(0xFFFFC857), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)
             )
-            Text(
-                "${movie.release_date?.take(4) ?: "Release year unavailable"}  •  ★ ${movie.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
-                color = Color(0xFFFFC857),
-                fontSize = 11.sp,
-                modifier = Modifier.padding(top = 6.dp)
+            if (!item.overview.isNullOrBlank()) Text(
+                item.overview, color = SearchMuted, fontSize = 11.sp, lineHeight = 16.sp,
+                maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp)
             )
-            if (!movie.overview.isNullOrBlank()) {
-                Text(
-                    movie.overview,
-                    color = SearchMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
         }
     }
 }
