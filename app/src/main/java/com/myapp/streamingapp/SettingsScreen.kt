@@ -12,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +30,10 @@ fun SettingsScreen(
     onManageProfiles: () -> Unit = {},
     activeProfileName: String = "My Profile"
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val refreshRate by SmflixUiPreferences.refreshRate(context).collectAsState(initial = "Auto")
+    val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     var query by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf("Appearance & Personalization") }
     var accent by remember { mutableStateOf("Purple") }
@@ -149,6 +155,9 @@ fun SettingsScreen(
                                 DemoChoice("App Language", "English", listOf("English", "Hindi", "Japanese"))
                                 DemoChoice("Poster Display Style", "Default", listOf("Default", "Compact", "Large"))
                                 DemoChoice("Animation Effects", "On", listOf("On", "Reduced", "Off"))
+                                PersistentChoice("Display Refresh Rate", refreshRate, listOf("Auto", "60 Hz", "120 Hz")) { scope.launch { SmflixUiPreferences.setRefreshRate(context, it) } }
+                                PersistentChoice("Haptic Intensity", hapticIntensity, listOf("Off", "Light", "Strong")) { scope.launch { SmflixUiPreferences.setHapticIntensity(context, it) } }
+                                DemoNote("Refresh rate is a request to Android; the display and system decide which supported mode can be used.")
                                 DemoAction("Reset Appearance", "Restore default theme and colors") { accent = "Purple" }
                             }
                             "Playback Settings" -> {
@@ -227,6 +236,25 @@ private fun sectionSubtitle(name: String): String = when (name) {
     "Notifications" -> "Updates and alerts"
     "Backup & Data" -> "Export and restore your data"
     else -> "Support and app information"
+}
+
+@Composable
+private fun PersistentChoice(label: String, selected: String, options: List<String>, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, color = Color(0xFFE4E4E7), fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text("$selected  ⌄", color = Color(0xFFD8B4FE), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(option) }, onClick = { onSelect(option); open = false })
+            }
+        }
+    }
 }
 
 @Composable
