@@ -18,11 +18,12 @@ data class Movie(
     val vote_average: Double? = null,
     val release_date: String? = null,
     val first_air_date: String? = null,
-    val media_type: String? = null
+    val media_type: String? = null,
+    val imageUrl: String? = null
 ) {
     val displayTitle: String get() = title ?: name ?: "Untitled"
     val displayDate: String? get() = release_date ?: first_air_date
-    val contentType: String get() = if (media_type == "tv") "tv" else "movie"
+    val contentType: String get() = media_type ?: "movie"
 }
 
 data class MovieGenre(val id: Int, val name: String)
@@ -42,7 +43,9 @@ data class MovieDetails(
     val genres: List<MovieGenre> = emptyList(),
     val tagline: String? = null,
     val original_language: String? = null,
-    val status: String? = null
+    val status: String? = null,
+    val posterUrl: String? = null,
+    val backdropUrl: String? = null
 ) {
     val displayTitle: String get() = title ?: name ?: "Title unavailable"
     val displayDate: String? get() = release_date ?: first_air_date
@@ -81,6 +84,67 @@ interface TmdbApiService {
 
     @GET("tv/{series_id}/recommendations")
     suspend fun getTvRecommendations(@Path("series_id") seriesId: Int, @Query("api_key") apiKey: String): MovieResponse
+}
+
+data class AniListRequest(val query: String, val variables: Map<String, Any>)
+data class AniListResponse(val data: AniListData? = null)
+data class AniListData(val Page: AniListPage? = null, val Media: AniListMedia? = null)
+data class AniListPage(val media: List<AniListMedia> = emptyList())
+data class AniListTitle(val romaji: String? = null, val english: String? = null, val native: String? = null)
+data class AniListCover(val large: String? = null, val extraLarge: String? = null)
+data class AniListDate(val year: Int? = null)
+data class AniListMedia(
+    val id: Int,
+    val title: AniListTitle? = null,
+    val coverImage: AniListCover? = null,
+    val bannerImage: String? = null,
+    val description: String? = null,
+    val averageScore: Int? = null,
+    val startDate: AniListDate? = null,
+    val episodes: Int? = null,
+    val genres: List<String> = emptyList(),
+    val format: String? = null,
+    val status: String? = null
+) {
+    val displayTitle: String get() = title?.english?.takeIf { it.isNotBlank() }
+        ?: title?.romaji?.takeIf { it.isNotBlank() } ?: title?.native ?: "Untitled anime"
+    fun asMovie() = Movie(
+        id = id, title = displayTitle, overview = description?.replace(Regex("<[^>]*>"), "")?.replace("<br>", " "),
+        vote_average = averageScore?.div(10.0), release_date = startDate?.year?.toString(),
+        media_type = "anilist", imageUrl = coverImage?.extraLarge ?: coverImage?.large
+    )
+    fun asDetails() = MovieDetails(
+        id = id, title = displayTitle,
+        overview = description?.replace(Regex("<[^>]*>"), "")?.replace("<br>", " "),
+        vote_average = averageScore?.div(10.0), release_date = startDate?.year?.toString(),
+        episode_run_time = emptyList(), genres = genres.mapIndexed { index, name -> MovieGenre(index, name) },
+        status = status, posterUrl = coverImage?.extraLarge ?: coverImage?.large, backdropUrl = bannerImage
+    )
+}
+
+interface AniListApiService {
+    @retrofit2.http.POST(".")
+    suspend fun graphql(@retrofit2.http.Body body: AniListRequest): AniListResponse
+}
+
+object AniListApi {
+    private val retrofit = Retrofit.Builder()
+        .baseUrl("https://graphql.anilist.co/")
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+    val service: AniListApiService = retrofit.create(AniListApiService::class.java)
+
+    suspend fun searchAnime(term: String): List<Movie> {
+        val query = "query ($search: String) { Page(page: 1, perPage: 20) { media(search: $search, type: ANIME, sort: [SEARCH_MATCH]) { id title { romaji english native } coverImage { large extraLarge } startDate { year } averageScore description format } } }"
+        val response = service.graphql(AniListRequest(query, mapOf("search" to term)))
+        return response.data?.Page?.media.orEmpty().map { it.asMovie() }
+    }
+
+    suspend fun getAnimeDetails(id: Int): MovieDetails {
+        val query = "query ($id: Int) { Media(id: $id, type: ANIME) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } genres status format } }"
+        val response = service.graphql(AniListRequest(query, mapOf("id" to id)))
+        return response.data?.Media?.asDetails() ?: throw IllegalStateException("Anime details not found")
+    }
 }
 
 object TmdbApi {
