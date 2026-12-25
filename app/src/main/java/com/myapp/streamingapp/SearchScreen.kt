@@ -140,13 +140,13 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
             error != null -> SearchMessage(error.orEmpty())
             filteredResults.isEmpty() -> SearchMessage("Is category mein koi result nahi mila.")
             else -> {
-                Text("\${filteredResults.size} results  •  TMDB + AniList + TVmaze",
+                Text("${filteredResults.size} results  •  TMDB + AniList + TVmaze",
                     color = SearchMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    items(filteredResults, key = { "\${it.contentType}-\${it.id}" }) { item ->
+                    items(filteredResults, key = { "${it.contentType}-${it.id}" }) { item ->
                         SearchResultRow(item) { onOpenMovie(item.id, item.contentType) }
                     }
                 }
@@ -185,7 +185,7 @@ private fun SearchResultRow(item: Movie, onClick: () -> Unit) {
                 "anilist" -> "Anime • AniList"
                 else -> "Movie"
             }
-            Text("$typeLabel  •  \${item.displayDate?.take(4) ?: "Year unavailable"}  •  ★ \${item.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
+            Text("$typeLabel  •  ${item.displayDate?.take(4) ?: "Year unavailable"}  •  ★ ${item.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
                 color = Color(0xFFFFC857), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             if (!item.overview.isNullOrBlank()) Text(
                 item.overview, color = SearchMuted, fontSize = 11.sp, lineHeight = 16.sp,
