@@ -3,7 +3,9 @@ package com.myapp.streamingapp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
@@ -78,24 +80,38 @@ fun AppRoot() {
     )
 
     Scaffold(
-        containerColor = Color(0xFF090A0F),
+        containerColor = Color(0xFF070709),
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF11131A), contentColor = Color.White) {
-                val entry by navController.currentBackStackEntryAsState()
-                navItems.forEach { item ->
-                    NavigationBarItem(
-                        selected = entry?.destination?.route == item.route,
-                        onClick = { navController.navigate(item.route) {
-                            popUpTo(navController.graph.startDestinationId); launchSingleTop = true
-                        } },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color.White, selectedTextColor = Color(0xFFE50914),
-                            indicatorColor = Color(0xFF3A151B), unselectedIconColor = Color(0xFF858894),
-                            unselectedTextColor = Color(0xFF858894)
-                        )
-                    )
+            val entry by navController.currentBackStackEntryAsState()
+            Box(Modifier.fillMaxWidth().background(Color.Transparent).padding(bottom = 12.dp, top = 5.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Surface(
+                    color = Color(0xE6141418),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                    shadowElevation = 16.dp
+                ) {
+                    Row(Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        navItems.forEach { item ->
+                            val selected = entry?.destination?.route == item.route
+                            Surface(
+                                onClick = { navController.navigate(item.route) {
+                                    popUpTo(navController.graph.startDestinationId); launchSingleTop = true
+                                } },
+                                color = if (selected) Color.White else Color.Transparent,
+                                contentColor = if (selected) Color(0xFF09090B) else Color(0xFFA1A1AA),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(17.dp))
+                                    Text(item.label, fontSize = 11.sp, fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
