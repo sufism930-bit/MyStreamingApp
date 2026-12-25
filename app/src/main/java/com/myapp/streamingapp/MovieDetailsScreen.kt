@@ -47,10 +47,14 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
         loading = true
         error = null
         try {
-            details = if (mediaType == "tv") TmdbApi.service.getTvDetails(movieId, apiKey)
-                else TmdbApi.service.getMovieDetails(movieId, apiKey)
+            details = when (mediaType) {
+                "tv" -> TmdbApi.service.getTvDetails(movieId, apiKey)
+                "anilist" -> AniListApi.getAnimeDetails(movieId)
+                else -> TmdbApi.service.getMovieDetails(movieId, apiKey)
+            }
             recommendations = if (mediaType == "tv") TmdbApi.service.getTvRecommendations(movieId, apiKey).results
-                else TmdbApi.service.getMovieRecommendations(movieId, apiKey).results
+                else if (mediaType == "movie") TmdbApi.service.getMovieRecommendations(movieId, apiKey).results
+                else emptyList()
         } catch (exception: HttpException) {
             error = when (exception.code()) {
                 401, 403 -> "TMDB API key invalid hai. Settings mein verify karein."
@@ -76,7 +80,7 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
         }
         error?.let { Text(it, color = Color.White, modifier = Modifier.padding(24.dp)) }
         details?.let { movie ->
-            val backdrop = movie.backdrop_path?.let { "https://image.tmdb.org/t/p/w780$it" }
+            val backdrop = movie.backdropUrl ?: movie.backdrop_path?.let { "https://image.tmdb.org/t/p/w780$it" }
             Box(Modifier.fillMaxWidth().height(300.dp)) {
                 if (backdrop != null) {
                     AsyncImage(model = backdrop, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
