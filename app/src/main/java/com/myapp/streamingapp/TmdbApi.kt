@@ -135,13 +135,13 @@ object AniListApi {
     val service: AniListApiService = retrofit.create(AniListApiService::class.java)
 
     suspend fun searchAnime(term: String): List<Movie> {
-        val query = "query (\\$search: String) { Page(page: 1, perPage: 20) { media(search: \\$search, type: ANIME, sort: [SEARCH_MATCH]) { id title { romaji english native } coverImage { large extraLarge } startDate { year } averageScore description format } } }"
+        val query = "query (\$search: String) { Page(page: 1, perPage: 20) { media(search: \$search, type: ANIME, sort: [SEARCH_MATCH]) { id title { romaji english native } coverImage { large extraLarge } startDate { year } averageScore description format } } }"
         val response = service.graphql(AniListRequest(query, mapOf("search" to term)))
         return response.data?.Page?.media.orEmpty().map { it.asMovie() }
     }
 
     suspend fun getAnimeDetails(id: Int): MovieDetails {
-        val query = "query (\\$id: Int) { Media(id: \\$id, type: ANIME) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } genres status format } }"
+        val query = "query (\$id: Int) { Media(id: \$id, type: ANIME) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } genres status format } }"
         val response = service.graphql(AniListRequest(query, mapOf("id" to id)))
         return response.data?.Media?.asDetails() ?: throw IllegalStateException("Anime details not found")
     }
