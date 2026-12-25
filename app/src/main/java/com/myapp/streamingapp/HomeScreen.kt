@@ -58,17 +58,31 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
     var trendingTv by remember { mutableStateOf<List<Movie>>(emptyList()) }
     var popularMovies by remember { mutableStateOf<List<Movie>>(emptyList()) }
     var popularTv by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var newMovies by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var newSeries by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var trendingAnime by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var popularAnime by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var airingAnime by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var animeMovies by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var animeYears by remember { mutableStateOf<Map<Int, List<Movie>>>(emptyMap()) }
+    var movieFranchises by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
+    var seriesFranchises by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
+    var animeFranchises by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var recommendations by remember { mutableStateOf<List<Movie>>(emptyList()) }
     var genreRows by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var reloadToken by remember { mutableIntStateOf(0) }
     var featuredIndex by remember { mutableIntStateOf(0) }
+    val currentYear = java.time.LocalDate.now().year
 
     LaunchedEffect(apiKey, activeProfileId, watchlist, reloadToken) {
         if (apiKey.isBlank()) {
             trendingMovies = emptyList(); trendingTv = emptyList()
             popularMovies = emptyList(); popularTv = emptyList()
+            newMovies = emptyList(); newSeries = emptyList()
+            trendingAnime = emptyList(); popularAnime = emptyList(); airingAnime = emptyList(); animeMovies = emptyList()
+            animeYears = emptyMap(); movieFranchises = emptyMap(); seriesFranchises = emptyMap(); animeFranchises = emptyMap()
             recommendations = emptyList(); genreRows = emptyMap()
             loading = false; error = null
             return@LaunchedEffect
@@ -83,6 +97,35 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         trendingTv = trendingTvTask.await()
         popularMovies = popularMoviesTask.await()
         popularTv = popularTvTask.await()
+
+        val movieReleaseTask = async { runCatching { TmdbApi.service.getMovieReleases(apiKey, "$currentYear-01-01", "$currentYear-12-31").results }.getOrDefault(emptyList()) }
+        val seriesReleaseTask = async { runCatching { TmdbApi.service.getTvReleases(apiKey, "$currentYear-01-01", "$currentYear-12-31").results.map { it.copy(media_type = "tv") } }.getOrDefault(emptyList()) }
+        val trendingAnimeTask = async { runCatching { AniListApi.browseAnime("TRENDING_DESC", format = "TV").take(20) }.getOrDefault(emptyList()) }
+        val popularAnimeTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", format = "TV").take(20) }.getOrDefault(emptyList()) }
+        val airingAnimeTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", status = "RELEASING", format = "TV").take(20) }.getOrDefault(emptyList()) }
+        val animeMoviesTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = currentYear, format = "MOVIE").take(20) }.getOrDefault(emptyList()) }
+        val yearTasks = (2024..currentYear).reversed().associateWith { year ->
+            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = year, format = "TV").take(20) }.getOrDefault(emptyList()) }
+        }
+        val franchiseNames = listOf("Marvel", "DC", "Star Wars", "Harry Potter", "MonsterVerse")
+        val tmdbFranchiseTasks = franchiseNames.associateWith { name ->
+            async { runCatching { TmdbApi.service.searchMovies(apiKey, name).results.filter { it.media_type == "movie" || it.media_type == "tv" } }.getOrDefault(emptyList()) }
+        }
+        val animeFranchiseNames = listOf("Dragon Ball", "Naruto", "One Piece", "Demon Slayer")
+        val animeFranchiseTasks = animeFranchiseNames.associateWith { name ->
+            async { runCatching { AniListApi.searchAnime(name).take(20) }.getOrDefault(emptyList()) }
+        }
+        newMovies = movieReleaseTask.await()
+        newSeries = seriesReleaseTask.await()
+        trendingAnime = trendingAnimeTask.await()
+        popularAnime = popularAnimeTask.await()
+        airingAnime = airingAnimeTask.await()
+        animeMovies = animeMoviesTask.await()
+        animeYears = yearTasks.mapValues { it.value.await() }
+        val franchiseResults = tmdbFranchiseTasks.mapValues { it.value.await() }
+        movieFranchises = franchiseResults.mapValues { (_, list) -> list.filter { it.contentType == "movie" }.distinctBy { it.id }.take(20) }
+        seriesFranchises = franchiseResults.mapValues { (_, list) -> list.filter { it.contentType == "tv" }.distinctBy { it.id }.take(20) }
+        animeFranchises = animeFranchiseTasks.mapValues { it.value.await().distinctBy { movie -> movie.id }.take(20) }
 
         val savedTmdbItems = watchlist.filter { it.contentType == "movie" || it.contentType == "tv" }.take(3)
         val recommendationTasks = savedTmdbItems.map { saved ->
@@ -151,6 +194,27 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                 if (trendingTv.isNotEmpty()) item { MovieSection("Trending TV Shows", "Series people are watching", trendingTv, onOpenContent) }
                 if (popularMovies.isNotEmpty()) item { MovieSection("Popular Movies", "More movies to discover", popularMovies, onOpenContent) }
                 if (popularTv.isNotEmpty()) item { MovieSection("Popular Series", "Popular television shows", popularTv, onOpenContent) }
+                if (newMovies.isNotEmpty()) item { MovieSection("New Releases • $currentYear Movies", "Movies released or scheduled in $currentYear", newMovies, onOpenContent) }
+                if (newSeries.isNotEmpty()) item { MovieSection("New Releases • $currentYear Series", "Series first airing in $currentYear", newSeries, onOpenContent) }
+                if (trendingAnime.isNotEmpty()) item { MovieSection("Trending Anime", "Anime trending across AniList", trendingAnime, onOpenContent) }
+                if (popularAnime.isNotEmpty()) item { MovieSection("Popular Anime", "Popular anime series", popularAnime, onOpenContent) }
+                if (airingAnime.isNotEmpty()) item { MovieSection("Currently Airing Anime", "Anime with releasing status", airingAnime, onOpenContent) }
+                if (animeMovies.isNotEmpty()) item { MovieSection("New & Popular Anime Movies • $currentYear", "Popular anime films from $currentYear", animeMovies, onOpenContent) }
+                animeYears.forEach { (year, titles) ->
+                    if (titles.isNotEmpty()) item { MovieSection("Anime Series • $year", "TV anime that started in $year", titles, onOpenContent) }
+                }
+                if (movieFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("MOVIE UNIVERSES") }
+                movieFranchises.forEach { (name, titles) ->
+                    if (titles.isNotEmpty()) item { MovieSection("$name • Movies", "Explore the $name movie collection", titles, onOpenContent) }
+                }
+                if (seriesFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("SERIES UNIVERSES") }
+                seriesFranchises.forEach { (name, titles) ->
+                    if (titles.isNotEmpty()) item { MovieSection("$name • Series", "Explore $name television titles", titles, onOpenContent) }
+                }
+                if (animeFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("ANIME UNIVERSES") }
+                animeFranchises.forEach { (name, titles) ->
+                    if (titles.isNotEmpty()) item { MovieSection("$name • Anime", "Explore the $name anime collection", titles, onOpenContent) }
+                }
                 homeGenres.forEach { genre ->
                     val items = genreRows[genre.title].orEmpty()
                     if (items.isNotEmpty()) item { MovieSection(genre.title, "Explore ${genre.title.lowercase()}", items, onOpenContent) }
@@ -161,6 +225,12 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
             }
         }
     }
+}
+
+@Composable
+private fun CollectionHeading(title: String) {
+    Text(title, color = AccentRed, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+        modifier = Modifier.padding(start = 20.dp, top = 28.dp, bottom = 2.dp))
 }
 
 @Composable
@@ -231,7 +301,7 @@ private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, o
                 key = { movie -> "${movie.contentType}-${movie.id}" }
             ) { movie ->
                 Column(Modifier.width(126.dp).clickable { onOpenContent(movie.id, movie.contentType) }) {
-                    val poster = tmdbImage(movie.poster_path)
+                    val poster = movie.imageUrl ?: tmdbImage(movie.poster_path)
                     if (poster != null) AsyncImage(model = poster, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(9.dp)).background(SurfaceBlack))
                     else Box(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(9.dp)).background(SurfaceBlack), contentAlignment = Alignment.Center) {
