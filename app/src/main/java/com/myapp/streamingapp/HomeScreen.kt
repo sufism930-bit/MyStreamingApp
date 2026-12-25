@@ -97,13 +97,14 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         popularMovies = popularMoviesTask.await()
         popularTv = popularTvTask.await()
 
-        val movieReleaseTask = async { runCatching { TmdbApi.service.getMovieReleases(apiKey, "2026-01-01", "2026-12-31").results }.getOrDefault(emptyList()) }
-        val seriesReleaseTask = async { runCatching { TmdbApi.service.getTvReleases(apiKey, "2026-01-01", "2026-12-31").results.map { it.copy(media_type = "tv") } }.getOrDefault(emptyList()) }
+        val currentYear = java.time.LocalDate.now().year
+        val movieReleaseTask = async { runCatching { TmdbApi.service.getMovieReleases(apiKey, "$currentYear-01-01", "$currentYear-12-31").results }.getOrDefault(emptyList()) }
+        val seriesReleaseTask = async { runCatching { TmdbApi.service.getTvReleases(apiKey, "$currentYear-01-01", "$currentYear-12-31").results.map { it.copy(media_type = "tv") } }.getOrDefault(emptyList()) }
         val trendingAnimeTask = async { runCatching { AniListApi.browseAnime("TRENDING_DESC", format = "TV").take(20) }.getOrDefault(emptyList()) }
         val popularAnimeTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", format = "TV").take(20) }.getOrDefault(emptyList()) }
         val airingAnimeTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", status = "RELEASING", format = "TV").take(20) }.getOrDefault(emptyList()) }
-        val animeMoviesTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = 2026, format = "MOVIE").take(20) }.getOrDefault(emptyList()) }
-        val yearTasks = listOf(2024, 2025, 2026).associateWith { year ->
+        val animeMoviesTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = currentYear, format = "MOVIE").take(20) }.getOrDefault(emptyList()) }
+        val yearTasks = (2024..currentYear).reversed().associateWith { year ->
             async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = year, format = "TV").take(20) }.getOrDefault(emptyList()) }
         }
         val franchiseNames = listOf("Marvel", "DC", "Star Wars", "Harry Potter", "MonsterVerse")
@@ -193,12 +194,12 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                 if (trendingTv.isNotEmpty()) item { MovieSection("Trending TV Shows", "Series people are watching", trendingTv, onOpenContent) }
                 if (popularMovies.isNotEmpty()) item { MovieSection("Popular Movies", "More movies to discover", popularMovies, onOpenContent) }
                 if (popularTv.isNotEmpty()) item { MovieSection("Popular Series", "Popular television shows", popularTv, onOpenContent) }
-                if (newMovies.isNotEmpty()) item { MovieSection("New Releases • 2026 Movies", "Movies released or scheduled in 2026", newMovies, onOpenContent) }
-                if (newSeries.isNotEmpty()) item { MovieSection("New Releases • 2026 Series", "Series first airing in 2026", newSeries, onOpenContent) }
+                if (newMovies.isNotEmpty()) item { MovieSection("New Releases • $currentYear Movies", "Movies released or scheduled in $currentYear", newMovies, onOpenContent) }
+                if (newSeries.isNotEmpty()) item { MovieSection("New Releases • $currentYear Series", "Series first airing in $currentYear", newSeries, onOpenContent) }
                 if (trendingAnime.isNotEmpty()) item { MovieSection("Trending Anime", "Anime trending across AniList", trendingAnime, onOpenContent) }
                 if (popularAnime.isNotEmpty()) item { MovieSection("Popular Anime", "Popular anime series", popularAnime, onOpenContent) }
                 if (airingAnime.isNotEmpty()) item { MovieSection("Currently Airing Anime", "Anime with releasing status", airingAnime, onOpenContent) }
-                if (animeMovies.isNotEmpty()) item { MovieSection("New & Popular Anime Movies • 2026", "Popular anime films from 2026", animeMovies, onOpenContent) }
+                if (animeMovies.isNotEmpty()) item { MovieSection("New & Popular Anime Movies • $currentYear", "Popular anime films from $currentYear", animeMovies, onOpenContent) }
                 animeYears.forEach { (year, titles) ->
                     if (titles.isNotEmpty()) item { MovieSection("Anime Series • $year", "TV anime that started in $year", titles, onOpenContent) }
                 }
