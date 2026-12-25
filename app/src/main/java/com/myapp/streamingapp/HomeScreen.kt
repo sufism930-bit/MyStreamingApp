@@ -124,7 +124,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
             Text("DISCOVER", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 30.dp)) {
-            if (apiKey.isBlank()) item { TmdbSetupPrompt(onOpenSettings) }
+            if (apiKey.isBlank()) item { TmdbSetupPrompt(onOpenTmdbSettings) }
             else {
                 if (loading && featuredItems.isEmpty()) item {
                     Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AccentRed) }
