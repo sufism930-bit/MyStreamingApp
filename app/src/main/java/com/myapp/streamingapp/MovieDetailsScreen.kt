@@ -160,6 +160,6 @@ private fun RecommendationRow(movie: Movie, onClick: () -> Unit) {
             Text("${movie.displayDate?.take(4) ?: "Year N/A"}  •  ★ ${movie.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
                 color = DetailsMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
         }
-        TextButton(onClick = onClick) { Text("View", color = DetailsRed) }
+        TextButton(onClick = onClick) { Text("View", color = SmflixThemeState.accent) }
     }
 }
