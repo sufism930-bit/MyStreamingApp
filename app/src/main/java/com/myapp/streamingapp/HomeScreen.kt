@@ -211,7 +211,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         featuredIndex = 0
     }
 
-    val featuredItems = (trendingMovies.take(5) + trendingTv.take(5)).distinctBy { "${it.contentType}-${it.id}" }
+    val featuredItems = (newMovies.take(4) + newSeries.take(4) + trendingMovies.take(4) + trendingTv.take(4)).distinctBy { "${it.contentType}-${it.id}" }
     val safeFeaturedIndex = if (featuredItems.isEmpty()) 0 else featuredIndex.coerceIn(0, featuredItems.lastIndex)
 
     LaunchedEffect(featuredItems.size) {
@@ -381,8 +381,10 @@ private fun TmdbSetupPrompt(onOpenSettings: () -> Unit) {
 
 @Composable
 private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: () -> Unit, onNext: () -> Unit, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val image = tmdbImage(movie.backdrop_path, "w780") ?: tmdbImage(movie.poster_path, "w500")
-    Box(Modifier.fillMaxWidth().height(450.dp).clickable(onClick = onClick)) {
+    Box(Modifier.fillMaxWidth().height(450.dp).clickable { SmflixHaptics.perform(context, hapticIntensity, strong = true); onClick() }) {
         if (image != null) AsyncImage(model = image, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else Box(Modifier.fillMaxSize().background(SurfaceBlack))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.45f), ScreenBlack))))
@@ -409,7 +411,7 @@ private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: (
                 Text("${index + 1} / $total", color = MutedText, fontSize = 11.sp)
                 IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.ChevronRight, contentDescription = "Next featured title", tint = Color.White) }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = onClick, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF09090B)), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) { Text("Explore  ›", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                Button(onClick = { SmflixHaptics.perform(context, hapticIntensity); onClick() }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = SmflixThemeState.accent, contentColor = Color(0xFF09090B)), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) { Text("Explore  ›", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }
