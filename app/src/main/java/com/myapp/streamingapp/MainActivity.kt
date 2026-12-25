@@ -149,7 +149,7 @@ fun AppRoot() {
                 )
             }
             composable("settings") {
-                IntegrationsScreen(
+                SettingsScreen(
                     onOpenTmdb = { navController.navigate("tmdb_settings") },
                     onManageProfiles = { navController.navigate("profiles") },
                     activeProfileName = profiles.firstOrNull { it.id == activeProfileId }?.name ?: "My Profile"
