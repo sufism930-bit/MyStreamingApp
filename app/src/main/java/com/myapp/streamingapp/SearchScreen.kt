@@ -31,7 +31,7 @@ private val SearchRed = Color(0xFFE50914)
 private val SearchMuted = Color(0xFF9A9DA8)
 
 @Composable
-fun SearchScreen() {
+fun SearchScreen(onOpenMovie: (Int) -> Unit = {}) {
     val context = LocalContext.current
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     var query by remember { mutableStateOf("") }
@@ -133,7 +133,7 @@ fun SearchScreen() {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(results, key = { it.id }) { movie ->
-                    MovieSearchResult(movie)
+                    MovieSearchResult(movie) { onOpenMovie(movie.id) }
                 }
             }
         }
@@ -151,12 +151,13 @@ private fun SearchMessage(message: String) {
 }
 
 @Composable
-private fun MovieSearchResult(movie: Movie) {
+private fun MovieSearchResult(movie: Movie, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(SearchSurface)
+            .clickable(onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.Top
     ) {
