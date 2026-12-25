@@ -186,7 +186,9 @@ object AniListApi {
         format: String? = null,
         genre: String? = null
     ): List<Movie> {
-        val query = "query (\$year: Int, \$status: MediaStatus, \$format: MediaFormat, \$genre: String) { Page(page: 1, perPage: 30) { media(type: ANIME, seasonYear: \$year, status: \$status, format: \$format, genre_in: [\$genre], sort: [" + sort + "]) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } format status } } }"
+        val genreVariable = if (genre != null) ", \$genre: String" else ""
+        val genreFilter = if (genre != null) "genre_in: [\$genre]," else ""
+        val query = "query (\$year: Int, \$status: MediaStatus, \$format: MediaFormat" + genreVariable + ") { Page(page: 1, perPage: 30) { media(type: ANIME, seasonYear: \$year, status: \$status, format: \$format, " + genreFilter + "sort: [" + sort + "]) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } format status } } }"
         val variables = mutableMapOf<String, Any>()
         if (year != null) variables["year"] = year
         if (status != null) variables["status"] = status
