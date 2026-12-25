@@ -2,10 +2,11 @@ package com.myapp.streamingapp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -219,9 +220,16 @@ private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, o
             Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = MutedText, fontSize = 11.sp)
         }
-        Row(Modifier.padding(top = 13.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            movies.forEach { movie ->
+        LazyRow(
+            state = rememberLazyListState(),
+            modifier = Modifier.fillMaxWidth().padding(top = 13.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(
+                items = movies,
+                key = { movie -> "${movie.contentType}-${movie.id}" }
+            ) { movie ->
                 Column(Modifier.width(126.dp).clickable { onOpenContent(movie.id, movie.contentType) }) {
                     val poster = tmdbImage(movie.poster_path)
                     if (poster != null) AsyncImage(model = poster, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop,
