@@ -1,5 +1,6 @@
 package com.myapp.streamingapp
 
+import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.ImageLoader
+import coil.request.ImageRequest
 import coil.compose.AsyncImage
+import androidx.palette.graphics.Palette
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
@@ -30,6 +34,7 @@ private val DetailsSurface = Color(0xFF151720)
 fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> Unit, onOpenMovie: (Int, String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val imageLoader = remember { ImageLoader(context) }
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
     val watchlist by ApiKeyManager.getWatchlist(context, activeProfileId).collectAsState(initial = emptyList())
@@ -38,6 +43,25 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
     var loading by remember(movieId, mediaType) { mutableStateOf(false) }
     var error by remember(movieId, mediaType) { mutableStateOf<String?>(null) }
     val saved = watchlist.any { it.id == movieId && (it.media_type ?: "movie") == mediaType }
+
+    LaunchedEffect(details?.id, mediaType) {
+        val current = details ?: return@LaunchedEffect
+        val imageUrl = current.backdropUrl ?: current.posterUrl
+            ?: current.backdrop_path?.let { "https://image.tmdb.org/t/p/w780$it" }
+            ?: current.poster_path?.let { "https://image.tmdb.org/t/p/w500$it" }
+        if (!imageUrl.isNullOrBlank()) {
+            runCatching {
+                val request = ImageRequest.Builder(context).data(imageUrl).allowHardware(false).build()
+                val drawable = imageLoader.execute(request).drawable
+                val bitmap = (drawable as? BitmapDrawable)?.bitmap
+                if (bitmap != null) {
+                    val palette = Palette.from(bitmap).generate()
+                    val rgb = palette.vibrantSwatch?.rgb ?: palette.mutedSwatch?.rgb ?: palette.dominantSwatch?.rgb
+                    if (rgb != null) SmflixThemeState.accent = Color(rgb)
+                }
+            }
+        }
+    }
 
     LaunchedEffect(movieId, mediaType, apiKey) {
         if (apiKey.isBlank() && mediaType != "anilist" && mediaType != "tvmaze") {
