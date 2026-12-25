@@ -1,7 +1,6 @@
 package com.myapp.streamingapp
 
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -23,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -93,6 +93,7 @@ fun AppRoot() {
     }
 
     val navController: NavHostController = rememberNavController()
+    val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val accentHistory = remember { mutableListOf<Color>() }
     val navItems = if (language == "Hindi") listOf(
         NavItem("home", "होम", Icons.Filled.Home), NavItem("search", "खोजें", Icons.Filled.Search),
@@ -117,7 +118,7 @@ fun AppRoot() {
                         navItems.forEach { item ->
                             val selected = entry?.destination?.route == item.route
                             Surface(
-                                onClick = { accentHistory.clear(); SmflixThemeState.reset(); navController.navigate(item.route) {
+                                onClick = { SmflixHaptics.perform(context, hapticIntensity); accentHistory.clear(); SmflixThemeState.reset(); navController.navigate(item.route) {
                                     popUpTo(navController.graph.startDestinationId); launchSingleTop = true
                                 } },
                                 color = if (selected) SmflixThemeState.accent else Color.Transparent,
