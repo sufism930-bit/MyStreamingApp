@@ -40,7 +40,7 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
     val saved = watchlist.any { it.id == movieId && (it.media_type ?: "movie") == mediaType }
 
     LaunchedEffect(movieId, mediaType, apiKey) {
-        if (apiKey.isBlank() && mediaType != "anilist") {
+        if (apiKey.isBlank() && mediaType != "anilist" && mediaType != "tvmaze") {
             error = "Movie details ke liye Settings mein TMDB API key connect karein."
             return@LaunchedEffect
         }
@@ -50,6 +50,7 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
             details = when (mediaType) {
                 "tv" -> TmdbApi.service.getTvDetails(movieId, apiKey)
                 "anilist" -> AniListApi.getAnimeDetails(movieId)
+                "tvmaze" -> TvMazeApi.details(movieId)
                 else -> TmdbApi.service.getMovieDetails(movieId, apiKey)
             }
             recommendations = if (mediaType == "tv") TmdbApi.service.getTvRecommendations(movieId, apiKey).results
