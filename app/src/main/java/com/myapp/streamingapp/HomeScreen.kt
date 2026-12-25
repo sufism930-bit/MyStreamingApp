@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +29,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -418,6 +420,7 @@ private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: (
 
 @Composable
 private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, onOpenContent: (Int, String) -> Unit) {
+    var focusedMovieId by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.padding(top = 23.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Text(title, color = sectionAccent(title), fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -437,9 +440,16 @@ private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, o
                 val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
                 val interaction = remember { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
+                val glow by animateDpAsState(if (pressed) 14.dp else 0.dp, label = "poster glow")
+                val blurRadius by animateDpAsState(if (focusedMovieId != null && focusedMovieId != movie.id) 1.dp else 0.dp, label = "poster focus blur")
+                LaunchedEffect(pressed) {
+                    if (pressed) focusedMovieId = movie.id
+                    else if (focusedMovieId == movie.id) focusedMovieId = null
+                }
                 Column(
                     Modifier.width(126.dp)
-                        .shadow(if (pressed) 14.dp else 0.dp, RoundedCornerShape(12.dp))
+                        .blur(blurRadius)
+                        .shadow(glow, RoundedCornerShape(12.dp))
                         .clickable(interactionSource = interaction, indication = null) {
                             SmflixHaptics.perform(context, hapticIntensity, strong = true)
                             onOpenContent(movie.id, movie.contentType)
