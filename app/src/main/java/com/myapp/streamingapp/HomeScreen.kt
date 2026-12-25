@@ -111,7 +111,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         val yearTasks = (2024..currentYear).reversed().associateWith { year ->
             async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = year, format = "TV").take(30) }.getOrDefault(emptyList()) }
         }
-        val animeFormatNames = listOf("TV", "MOVIE", "OVA", "ONA", "SPECIAL", "MUSIC")
+        val animeFormatNames = listOf("TV", "TV_SHORT", "MOVIE", "OVA", "ONA", "SPECIAL", "MUSIC")
         val animeFormatTasks = animeFormatNames.associateWith { format ->
             async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", format = format).take(30) }.getOrDefault(emptyList()) }
         }
