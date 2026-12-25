@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 
 private val SearchBackground = Color(0xFF090A0F)
@@ -53,12 +54,17 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
         delay(400)
         loading = true
         error = null
-        val tmdb = if (apiKey.isNotBlank()) runCatching {
-            TmdbApi.service.searchMovies(apiKey, term, includeAdult = false).results
-                .filter { it.media_type == "movie" || it.media_type == "tv" }
-        }.getOrDefault(emptyList()) else emptyList()
-        val anime = runCatching { AniListApi.searchAnime(term) }.getOrDefault(emptyList())
-        val tvmaze = runCatching { TvMazeApi.search(term) }.getOrDefault(emptyList())
+        val tmdbTask = async {
+            if (apiKey.isNotBlank()) runCatching {
+                TmdbApi.service.searchMovies(apiKey, term, includeAdult = false).results
+                    .filter { it.media_type == "movie" || it.media_type == "tv" }
+            }.getOrDefault(emptyList()) else emptyList()
+        }
+        val animeTask = async { runCatching { AniListApi.searchAnime(term) }.getOrDefault(emptyList()) }
+        val tvmazeTask = async { runCatching { TvMazeApi.search(term) }.getOrDefault(emptyList()) }
+        val tmdb = tmdbTask.await()
+        val anime = animeTask.await()
+        val tvmaze = tvmazeTask.await()
         val seen = mutableSetOf<String>()
         results = (tmdb + anime + tvmaze).filter { item ->
             val normalizedTitle = item.displayTitle.trim().lowercase()
