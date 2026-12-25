@@ -29,12 +29,13 @@ import kotlinx.coroutines.delay
 
 private val SearchBackground = Color(0xFF090A0F)
 private val SearchSurface = Color(0xFF151720)
-private val SearchRed = Color(0xFFE50914)
 private val SearchMuted = Color(0xFF9A9DA8)
 
 @Composable
 fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
+    val dynamicAccent = SmflixThemeState.accent
+    val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Movie>>(emptyList()) }
@@ -110,8 +111,8 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
             },
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = SearchRed,
-                focusedBorderColor = SearchRed, unfocusedBorderColor = SearchSurface,
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = dynamicAccent,
+                focusedBorderColor = dynamicAccent, unfocusedBorderColor = SearchSurface,
                 focusedContainerColor = SearchSurface, unfocusedContainerColor = SearchSurface
             )
         )
@@ -123,7 +124,7 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
                         selected = selectedFilter == filter, onClick = { selectedFilter = filter },
                         label = { Text(filter) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFF48151B),
+                            selectedContainerColor = dynamicAccent.copy(alpha = 0.24f),
                             selectedLabelColor = Color.White, labelColor = SearchMuted
                         )
                     )
@@ -141,7 +142,7 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
         when {
             query.trim().length < 2 -> SearchMessage("Search ke liye kam se kam 2 letters likhein.")
             loading -> Box(Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = SearchRed)
+                CircularProgressIndicator(color = dynamicAccent)
             }
             error != null -> SearchMessage(error.orEmpty())
             filteredResults.isEmpty() -> SearchMessage("Is category mein koi result nahi mila.")
@@ -153,7 +154,7 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(filteredResults, key = { "${it.contentType}-${it.id}" }) { item ->
-                        SearchResultRow(item) { onOpenMovie(item.id, item.contentType) }
+                        SearchResultRow(item) { SmflixHaptics.perform(context, hapticIntensity, strong = true); onOpenMovie(item.id, item.contentType) }
                     }
                 }
             }

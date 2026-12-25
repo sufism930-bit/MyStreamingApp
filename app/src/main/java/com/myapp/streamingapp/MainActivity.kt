@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
@@ -40,6 +41,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
 import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.collectLatest
 
 object SmflixThemeState {
     var accent by mutableStateOf(Color(0xFFF4F4F5))
@@ -54,7 +57,15 @@ private val SmflixColors = darkColorScheme(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = SmflixColors) { AppRoot() } }
+        setContent { MaterialTheme(colorScheme = SmflixColors.copy(primary = SmflixThemeState.accent)) { AppRoot() } }
+        lifecycleScope.launch {
+            SmflixUiPreferences.refreshRate(this@MainActivity).collectLatest { preference ->
+                val requested = when (preference) { "60 Hz" -> 60f; "120 Hz" -> 120f; else -> 0f }
+                runOnUiThread {
+                    window.attributes = window.attributes.apply { preferredRefreshRate = requested }
+                }
+            }
+        }
     }
 }
 
@@ -82,6 +93,8 @@ fun AppRoot() {
     }
 
     val navController: NavHostController = rememberNavController()
+    val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
+    val accentHistory = remember { mutableListOf<Color>() }
     val navItems = if (language == "Hindi") listOf(
         NavItem("home", "होम", Icons.Filled.Home), NavItem("search", "खोजें", Icons.Filled.Search),
         NavItem("library", "लाइब्रेरी", Icons.Filled.List), NavItem("settings", "सेटिंग्स", Icons.Filled.Settings)
@@ -96,7 +109,7 @@ fun AppRoot() {
             val entry by navController.currentBackStackEntryAsState()
             Box(Modifier.fillMaxWidth().background(Color.Transparent).padding(bottom = 12.dp, top = 5.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Surface(
-                    color = Color(0xE6141418),
+                    color = Color(0xD0141418),
                     shape = RoundedCornerShape(50),
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
                     shadowElevation = 16.dp
@@ -105,7 +118,7 @@ fun AppRoot() {
                         navItems.forEach { item ->
                             val selected = entry?.destination?.route == item.route
                             Surface(
-                                onClick = { navController.navigate(item.route) {
+                                onClick = { SmflixHaptics.perform(context, hapticIntensity); accentHistory.clear(); SmflixThemeState.reset(); navController.navigate(item.route) {
                                     popUpTo(navController.graph.startDestinationId); launchSingleTop = true
                                 } },
                                 color = if (selected) SmflixThemeState.accent else Color.Transparent,
@@ -130,11 +143,11 @@ fun AppRoot() {
         NavHost(navController, startDestination = "home", modifier = Modifier.padding(padding)) {
             composable("home") { HomeScreen(
                 onOpenTmdbSettings = { navController.navigate("tmdb_settings") },
-                onOpenContent = { id, type -> navController.navigate("details/$type/$id") }
+                onOpenContent = { id, type -> accentHistory.add(SmflixThemeState.accent); navController.navigate("details/$type/$id") }
             ) }
-            composable("search") { SearchScreen(onOpenMovie = { id, type -> navController.navigate("details/$type/$id") }) }
+            composable("search") { SearchScreen(onOpenMovie = { id, type -> accentHistory.add(SmflixThemeState.accent); navController.navigate("details/$type/$id") }) }
             composable("library") { LibraryScreen(
-                onOpenMovie = { id, type -> navController.navigate("details/$type/$id") },
+                onOpenMovie = { id, type -> accentHistory.add(SmflixThemeState.accent); navController.navigate("details/$type/$id") },
                 onBrowse = { navController.navigate("search") }
             ) }
             composable(
@@ -144,12 +157,12 @@ fun AppRoot() {
                 MovieDetailsScreen(
                     movieId = entry.arguments?.getInt("movieId") ?: 0,
                     mediaType = entry.arguments?.getString("mediaType") ?: "movie",
-                    onBack = { navController.popBackStack() },
-                    onOpenMovie = { id, type -> navController.navigate("details/$type/$id") }
+                    onBack = { if (accentHistory.isNotEmpty()) SmflixThemeState.accent = accentHistory.removeAt(accentHistory.lastIndex) else SmflixThemeState.reset(); navController.popBackStack() },
+                    onOpenMovie = { id, type -> accentHistory.add(SmflixThemeState.accent); navController.navigate("details/$type/$id") }
                 )
             }
             composable("settings") {
-                IntegrationsScreen(
+                SettingsScreen(
                     onOpenTmdb = { navController.navigate("tmdb_settings") },
                     onManageProfiles = { navController.navigate("profiles") },
                     activeProfileName = profiles.firstOrNull { it.id == activeProfileId }?.name ?: "My Profile"

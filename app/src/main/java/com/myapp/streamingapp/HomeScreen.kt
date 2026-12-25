@@ -1,8 +1,19 @@
 package com.myapp.streamingapp
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -18,7 +29,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -29,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 
 private val ScreenBlack = Color(0xFF070709)
 private val SurfaceBlack = Color(0xFF141418)
@@ -39,13 +53,7 @@ private val SeriesAccent = Color(0xFF0EA5E9)
 private val AnimeAccent = Color(0xFFF472B6)
 private val YearAccent = Color(0xFF818CF8)
 
-private fun sectionAccent(title: String): Color = when {
-    title.contains("ANIME", ignoreCase = true) -> AnimeAccent
-    title.contains("SERIES", ignoreCase = true) || title.contains("TV", ignoreCase = true) -> SeriesAccent
-    title.contains("YEAR", ignoreCase = true) -> YearAccent
-    title.contains("MOVIE", ignoreCase = true) -> MovieAccent
-    else -> Color(0xFFF4F4F5)
-}
+private fun sectionAccent(title: String): Color = SmflixThemeState.accent
 
 private data class HomeGenre(val title: String, val id: Int, val isTv: Boolean = false)
 
@@ -65,6 +73,7 @@ private fun tmdbImage(path: String?, size: String = "w500"): String? =
 fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String) -> Unit = { _, _ -> }) {
     val activeAccent = SmflixThemeState.accent
     val context = LocalContext.current
+    val animationMode by SmflixUiPreferences.animationMode(context).collectAsState(initial = "On")
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
     val watchlist by ApiKeyManager.getWatchlist(context, activeProfileId).collectAsState(initial = emptyList())
@@ -201,8 +210,17 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         featuredIndex = 0
     }
 
-    val featuredItems = (trendingMovies.take(5) + trendingTv.take(5)).distinctBy { "${it.contentType}-${it.id}" }
+    val featuredItems = (newMovies.take(4) + newSeries.take(4) + trendingMovies.take(4) + trendingTv.take(4)).distinctBy { "${it.contentType}-${it.id}" }
     val safeFeaturedIndex = if (featuredItems.isEmpty()) 0 else featuredIndex.coerceIn(0, featuredItems.lastIndex)
+
+    LaunchedEffect(featuredItems.size, animationMode) {
+        if (featuredItems.size > 1 && animationMode != "Off") {
+            while (true) {
+                delay(if (animationMode == "Reduced") 10000L else 6500L)
+                featuredIndex = (featuredIndex + 1) % featuredItems.size
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(ScreenBlack)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,12 +244,22 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                     }
                 }
                 if (featuredItems.isNotEmpty()) item {
-                    FeaturedCarousel(
-                        movie = featuredItems[safeFeaturedIndex], index = safeFeaturedIndex, total = featuredItems.size,
-                        onPrevious = { featuredIndex = if (safeFeaturedIndex == 0) featuredItems.lastIndex else safeFeaturedIndex - 1 },
-                        onNext = { featuredIndex = if (safeFeaturedIndex == featuredItems.lastIndex) 0 else safeFeaturedIndex + 1 },
-                        onClick = { onOpenContent(featuredItems[safeFeaturedIndex].id, featuredItems[safeFeaturedIndex].contentType) }
-                    )
+                    AnimatedContent(
+                        targetState = safeFeaturedIndex,
+                        transitionSpec = {
+                            if (animationMode == "Off") EnterTransition.None togetherWith ExitTransition.None
+                            else if (animationMode == "Reduced") fadeIn(tween(250)) togetherWith fadeOut(tween(250))
+                            else (fadeIn(tween(480)) + scaleIn(initialScale = 0.985f, animationSpec = tween(480))) togetherWith fadeOut(tween(360))
+                        },
+                        label = "SMflix spotlight"
+                    ) { currentIndex ->
+                        FeaturedCarousel(
+                            movie = featuredItems[currentIndex], index = currentIndex, total = featuredItems.size,
+                            onPrevious = { featuredIndex = if (currentIndex == 0) featuredItems.lastIndex else currentIndex - 1 },
+                            onNext = { featuredIndex = if (currentIndex == featuredItems.lastIndex) 0 else currentIndex + 1 },
+                            onClick = { onOpenContent(featuredItems[currentIndex].id, featuredItems[currentIndex].contentType) }
+                        )
+                    }
                 }
                 if (recommendations.isNotEmpty()) item { MovieSection("Recommended For You", "Based on your saved titles", recommendations, onOpenContent) }
                 if (trendingMovies.isNotEmpty()) item { MovieSection("Trending Movies", "Popular with viewers this week", trendingMovies, onOpenContent) }
@@ -354,8 +382,10 @@ private fun TmdbSetupPrompt(onOpenSettings: () -> Unit) {
 
 @Composable
 private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: () -> Unit, onNext: () -> Unit, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val image = tmdbImage(movie.backdrop_path, "w780") ?: tmdbImage(movie.poster_path, "w500")
-    Box(Modifier.fillMaxWidth().height(520.dp).clickable(onClick = onClick)) {
+    Box(Modifier.fillMaxWidth().height(450.dp).clickable { SmflixHaptics.perform(context, hapticIntensity, strong = true); onClick() }) {
         if (image != null) AsyncImage(model = image, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else Box(Modifier.fillMaxSize().background(SurfaceBlack))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.45f), ScreenBlack))))
@@ -382,7 +412,7 @@ private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: (
                 Text("${index + 1} / $total", color = MutedText, fontSize = 11.sp)
                 IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.ChevronRight, contentDescription = "Next featured title", tint = Color.White) }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = onClick, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF09090B)), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) { Text("Explore  ›", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                Button(onClick = { SmflixHaptics.perform(context, hapticIntensity); onClick() }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = SmflixThemeState.accent, contentColor = Color(0xFF09090B)), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) { Text("Explore  ›", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -390,6 +420,7 @@ private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: (
 
 @Composable
 private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, onOpenContent: (Int, String) -> Unit) {
+    var focusedMovieId by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.padding(top = 23.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Text(title, color = sectionAccent(title), fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -405,10 +436,28 @@ private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, o
                 items = movies,
                 key = { movie -> "${movie.contentType}-${movie.id}" }
             ) { movie ->
-                Column(Modifier.width(126.dp).clickable { onOpenContent(movie.id, movie.contentType) }) {
+                val context = LocalContext.current
+                val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
+                val interaction = remember { MutableInteractionSource() }
+                val pressed by interaction.collectIsPressedAsState()
+                val glow by animateDpAsState(if (pressed) 14.dp else 0.dp, label = "poster glow")
+                val blurRadius by animateDpAsState(if (focusedMovieId != null && focusedMovieId != movie.id) 1.dp else 0.dp, label = "poster focus blur")
+                LaunchedEffect(pressed) {
+                    if (pressed) focusedMovieId = movie.id
+                    else if (focusedMovieId == movie.id) focusedMovieId = null
+                }
+                Column(
+                    Modifier.width(126.dp)
+                        .blur(blurRadius)
+                        .shadow(glow, RoundedCornerShape(12.dp))
+                        .clickable(interactionSource = interaction, indication = null) {
+                            SmflixHaptics.perform(context, hapticIntensity, strong = true)
+                            onOpenContent(movie.id, movie.contentType)
+                        }
+                ) {
                     val poster = movie.imageUrl ?: tmdbImage(movie.poster_path)
                     if (poster != null) AsyncImage(model = poster, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).background(SurfaceBlack))
+                        modifier = Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(12.dp)).border(if (pressed) 1.8.dp else 1.dp, if (pressed) SmflixThemeState.accent.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).background(SurfaceBlack))
                     else Box(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(9.dp)).background(SurfaceBlack), contentAlignment = Alignment.Center) {
                         Text("No poster", color = MutedText, fontSize = 11.sp)
                     }
