@@ -71,6 +71,8 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
     var animeFranchises by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var recommendations by remember { mutableStateOf<List<Movie>>(emptyList()) }
     var selectedFolder by remember { mutableStateOf<Pair<String, List<Movie>>?>(null) }
+    var animeFormats by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
+    var animeGenres by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var genreRows by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -84,7 +86,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
             popularMovies = emptyList(); popularTv = emptyList()
             newMovies = emptyList(); newSeries = emptyList()
             trendingAnime = emptyList(); popularAnime = emptyList(); airingAnime = emptyList(); animeMovies = emptyList()
-            animeYears = emptyMap(); movieFranchises = emptyMap(); seriesFranchises = emptyMap(); animeFranchises = emptyMap()
+            animeYears = emptyMap(); animeFormats = emptyMap(); animeGenres = emptyMap(); movieFranchises = emptyMap(); seriesFranchises = emptyMap(); animeFranchises = emptyMap()
             recommendations = emptyList(); genreRows = emptyMap()
             loading = false; error = null
             return@LaunchedEffect
@@ -107,13 +109,37 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         val airingAnimeTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", status = "RELEASING", format = "TV").take(20) }.getOrDefault(emptyList()) }
         val animeMoviesTask = async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = currentYear, format = "MOVIE").take(20) }.getOrDefault(emptyList()) }
         val yearTasks = (2024..currentYear).reversed().associateWith { year ->
-            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = year, format = "TV").take(20) }.getOrDefault(emptyList()) }
+            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", year = year, format = "TV").take(30) }.getOrDefault(emptyList()) }
         }
-        val franchiseNames = listOf("Marvel", "DC", "Star Wars", "Harry Potter", "MonsterVerse")
+        val animeFormatNames = listOf("TV", "MOVIE", "OVA", "ONA", "SPECIAL", "MUSIC")
+        val animeFormatTasks = animeFormatNames.associateWith { format ->
+            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", format = format).take(30) }.getOrDefault(emptyList()) }
+        }
+        val animeGenreNames = listOf("Action", "Adventure", "Comedy", "Drama", "Fantasy", "Horror", "Mystery", "Psychological", "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller", "Mecha", "Music", "Historical", "School", "Mahou Shoujo", "Isekai")
+        val animeGenreTasks = animeGenreNames.associateWith { genre ->
+            async { runCatching { AniListApi.browseAnime("POPULARITY_DESC", genre = genre).take(30) }.getOrDefault(emptyList()) }
+        }
+        val franchiseNames = listOf(
+            "Marvel", "DC", "Star Wars", "Harry Potter", "MonsterVerse", "Fast & Furious", "Jurassic Park",
+            "Transformers", "Avatar", "Alien", "Predator", "Terminator", "Mission: Impossible", "James Bond",
+            "Rocky", "Creed", "The Lord of the Rings", "The Hobbit", "Dune", "The Hunger Games", "Twilight",
+            "The Maze Runner", "The Matrix", "John Wick", "Pirates of the Caribbean", "The Mummy", "Resident Evil",
+            "Planet of the Apes", "Mad Max", "Toy Story", "Shrek", "Kung Fu Panda", "How to Train Your Dragon",
+            "Despicable Me", "Ice Age", "Hotel Transylvania", "The Conjuring", "Insidious", "Saw", "Scream",
+            "The Walking Dead", "Star Trek", "Game of Thrones", "House of the Dragon", "The Witcher",
+            "Breaking Bad", "Yellowstone", "Power Rangers", "The Karate Kid", "The Expendables"
+        )
         val tmdbFranchiseTasks = franchiseNames.associateWith { name ->
             async { runCatching { TmdbApi.service.searchMovies(apiKey, name).results.filter { it.media_type == "movie" || it.media_type == "tv" } }.getOrDefault(emptyList()) }
         }
-        val animeFranchiseNames = listOf("Dragon Ball", "Naruto", "One Piece", "Demon Slayer")
+        val animeFranchiseNames = listOf(
+            "Dragon Ball", "Naruto", "Boruto", "One Piece", "Bleach", "Pokémon", "Digimon", "Gundam",
+            "Fate", "JoJo's Bizarre Adventure", "Attack on Titan", "Demon Slayer", "My Hero Academia",
+            "Jujutsu Kaisen", "Sword Art Online", "Neon Genesis Evangelion", "Sailor Moon", "Yu-Gi-Oh!",
+            "Detective Conan", "Fullmetal Alchemist", "Hunter x Hunter", "Tokyo Ghoul", "Black Clover",
+            "Fairy Tail", "Haikyu!!", "Chainsaw Man", "Spy x Family", "One Punch Man", "Inuyasha",
+            "Beyblade", "Doraemon", "Crayon Shin-chan"
+        )
         val animeFranchiseTasks = animeFranchiseNames.associateWith { name ->
             async { runCatching { AniListApi.searchAnime(name).take(20) }.getOrDefault(emptyList()) }
         }
@@ -124,6 +150,8 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         airingAnime = airingAnimeTask.await()
         animeMovies = animeMoviesTask.await()
         animeYears = yearTasks.mapValues { it.value.await() }
+        animeFormats = animeFormatTasks.mapValues { it.value.await() }
+        animeGenres = animeGenreTasks.mapValues { it.value.await() }
         val franchiseResults = tmdbFranchiseTasks.mapValues { it.value.await() }
         movieFranchises = franchiseResults.mapValues { (_, list) -> list.filter { it.contentType == "movie" }.distinctBy { it.id }.take(20) }
         seriesFranchises = franchiseResults.mapValues { (_, list) -> list.filter { it.contentType == "tv" }.distinctBy { it.id }.take(20) }
@@ -203,6 +231,12 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                 if (airingAnime.isNotEmpty()) item { MovieSection("Currently Airing Anime", "Anime with releasing status", airingAnime, onOpenContent) }
                 if (animeMovies.isNotEmpty()) item { MovieSection("New & Popular Anime Movies • $currentYear", "Popular anime films from $currentYear", animeMovies, onOpenContent) }
 
+                if (animeFormats.values.any { it.isNotEmpty() }) item {
+                    FolderSection("ANIME TYPES / FORMATS", animeFormats.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
+                }
+                if (animeGenres.values.any { it.isNotEmpty() }) item {
+                    FolderSection("ANIME GENRES & THEMES", animeGenres.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
+                }
                 if (animeYears.values.any { it.isNotEmpty() }) item {
                     FolderSection("ANIME YEAR-WISE COLLECTIONS", animeYears.toList().sortedByDescending { it.first }.map { it.first.toString() to it.second }.filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
