@@ -5,16 +5,22 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
 
-data class MovieResponse(val results: List<Movie>)
+data class MovieResponse(
+    val results: List<Movie> = emptyList()
+)
+
 data class Movie(
     val id: Int,
-    val title: String,
-    val poster_path: String?,
-    val overview: String?
+    val title: String? = null,
+    val poster_path: String? = null,
+    val backdrop_path: String? = null,
+    val overview: String? = null,
+    val vote_average: Double? = null,
+    val release_date: String? = null
 )
 
 interface TmdbApiService {
-    @GET("trending/movie/day")
+    @GET("trending/movie/week")
     suspend fun getTrendingMovies(@Query("api_key") apiKey: String): MovieResponse
 
     @GET("movie/popular")
