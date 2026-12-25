@@ -63,6 +63,7 @@ private fun tmdbImage(path: String?, size: String = "w500"): String? =
 
 @Composable
 fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String) -> Unit = { _, _ -> }) {
+    val activeAccent = SmflixThemeState.accent
     val context = LocalContext.current
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
@@ -208,7 +209,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
             Text("SM", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
             Text("FLIX", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.weight(1f))
-            Text("CINEMA • SERIES • ANIME", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("CINEMA • SERIES • ANIME", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.width(8.dp)); TextButton(onClick = { SmflixThemeState.reset() }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp)) { Text("RESET", color = activeAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold) } }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 30.dp)) {
             if (apiKey.isBlank()) item { TmdbSetupPrompt(onOpenTmdbSettings) }
@@ -381,7 +382,7 @@ private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: (
                 Text("${index + 1} / $total", color = MutedText, fontSize = 11.sp)
                 IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.ChevronRight, contentDescription = "Next featured title", tint = Color.White) }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = onClick, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF09090B)), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) { Text("Explore  ›", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                Button(onClick = onClick, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = activeAccent, contentColor = Color(0xFF09090B)), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) { Text("Explore  ›", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -407,7 +408,7 @@ private fun MovieSection(title: String, subtitle: String, movies: List<Movie>, o
                 Column(Modifier.width(126.dp).clickable { onOpenContent(movie.id, movie.contentType) }) {
                     val poster = movie.imageUrl ?: tmdbImage(movie.poster_path)
                     if (poster != null) AsyncImage(model = poster, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).background(SurfaceBlack))
+                        modifier = Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, activeAccent.copy(alpha = 0.42f), RoundedCornerShape(12.dp)).background(SurfaceBlack))
                     else Box(Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(9.dp)).background(SurfaceBlack), contentAlignment = Alignment.Center) {
                         Text("No poster", color = MutedText, fontSize = 11.sp)
                     }
