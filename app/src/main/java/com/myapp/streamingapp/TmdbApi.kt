@@ -66,6 +66,27 @@ interface TmdbApiService {
     @GET("movie/popular")
     suspend fun getPopularMovies(@Query("api_key") apiKey: String): MovieResponse
 
+    @GET("trending/tv/week")
+    suspend fun getTrendingTv(@Query("api_key") apiKey: String): MovieResponse
+
+    @GET("tv/popular")
+    suspend fun getPopularTv(@Query("api_key") apiKey: String): MovieResponse
+
+    @GET("discover/movie")
+    suspend fun discoverMovies(
+        @Query("api_key") apiKey: String,
+        @Query("with_genres") genreId: Int,
+        @Query("sort_by") sortBy: String = "popularity.desc",
+        @Query("include_adult") includeAdult: Boolean = false
+    ): MovieResponse
+
+    @GET("discover/tv")
+    suspend fun discoverTv(
+        @Query("api_key") apiKey: String,
+        @Query("with_genres") genreId: Int,
+        @Query("sort_by") sortBy: String = "popularity.desc"
+    ): MovieResponse
+
     @GET("search/multi")
     suspend fun searchMovies(
         @Query("api_key") apiKey: String,

@@ -103,7 +103,7 @@ fun AppRoot() {
         NavHost(navController, startDestination = "home", modifier = Modifier.padding(padding)) {
             composable("home") { HomeScreen(
                 onOpenTmdbSettings = { navController.navigate("tmdb_settings") },
-                onOpenMovie = { navController.navigate("details/movie/$it") }
+                onOpenContent = { id, type -> navController.navigate("details/$type/$id") }
             ) }
             composable("search") { SearchScreen(onOpenMovie = { id, type -> navController.navigate("details/$type/$id") }) }
             composable("library") { LibraryScreen(
