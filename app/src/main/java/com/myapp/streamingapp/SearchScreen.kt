@@ -51,8 +51,14 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
         loading = true
         error = null
         try {
-            results = TmdbApi.service.searchMovies(apiKey, searchTerm, includeAdult = false)
+            val tmdbResults = TmdbApi.service.searchMovies(apiKey, searchTerm, includeAdult = false)
                 .results.filter { it.media_type == "movie" || it.media_type == "tv" }
+            val animeResults = runCatching { AniListApi.searchAnime(searchTerm) }.getOrDefault(emptyList())
+            val seen = mutableSetOf<String>()
+            results = (tmdbResults + animeResults).filter { item ->
+                val key = "${item.displayTitle.trim().lowercase()}-${item.displayDate?.take(4).orEmpty()}"
+                seen.add(key)
+            }
         } catch (exception: HttpException) {
             error = when (exception.code()) {
                 401, 403 -> "TMDB API key invalid hai. Settings mein key verify karein."
@@ -122,7 +128,7 @@ private fun SearchResultRow(item: Movie, onClick: () -> Unit) {
             .clickable(onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.Top
     ) {
-        val poster = item.poster_path?.takeIf { it.isNotBlank() }?.let { "https://image.tmdb.org/t/p/w342$it" }
+        val poster = item.imageUrl ?: item.poster_path?.takeIf { it.isNotBlank() }?.let { "https://image.tmdb.org/t/p/w342$it" }
         if (poster != null) AsyncImage(
             model = poster, contentDescription = item.displayTitle, contentScale = ContentScale.Crop,
             modifier = Modifier.size(92.dp, 132.dp).clip(RoundedCornerShape(8.dp))
@@ -132,7 +138,7 @@ private fun SearchResultRow(item: Movie, onClick: () -> Unit) {
         Column(Modifier.weight(1f).padding(start = 12.dp, top = 3.dp)) {
             Text(item.displayTitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                "${if (item.contentType == "tv") "TV / Anime" else "Movie"}  •  ${item.displayDate?.take(4) ?: "Year unavailable"}  •  ★ ${item.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
+                "${when (item.contentType) { "tv" -> "TV Series"; "anilist" -> "Anime"; else -> "Movie" }}  •  ${item.displayDate?.take(4) ?: "Year unavailable"}  •  ★ ${item.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
                 color = Color(0xFFFFC857), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)
             )
             if (!item.overview.isNullOrBlank()) Text(
