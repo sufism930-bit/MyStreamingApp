@@ -32,29 +32,18 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 
 private val SmflixColors = darkColorScheme(
-    primary = Color(0xFFE50914),
-    onPrimary = Color.White,
-    background = Color(0xFF090A0F),
-    surface = Color(0xFF11131A),
-    onSurface = Color.White
+    primary = Color(0xFFE50914), onPrimary = Color.White,
+    background = Color(0xFF090A0F), surface = Color(0xFF11131A), onSurface = Color.White
 )
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme(colorScheme = SmflixColors) {
-                AppRoot()
-            }
-        }
+        setContent { MaterialTheme(colorScheme = SmflixColors) { AppRoot() } }
     }
 }
 
-data class NavItem(
-    val route: String,
-    val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector
-)
+data class NavItem(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 @Composable
 fun AppRoot() {
@@ -63,91 +52,73 @@ fun AppRoot() {
     val onboardingComplete by ApiKeyManager.hasCompletedOnboarding(context).collectAsState(initial = false)
     val profileSetupComplete by ApiKeyManager.hasCompletedProfileSetup(context).collectAsState(initial = false)
     val language by ApiKeyManager.getAppLanguage(context).collectAsState(initial = "English")
+    val profiles by ApiKeyManager.getProfiles(context).collectAsState(initial = emptyList())
+    val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
 
     if (!onboardingComplete) {
-        WelcomeScreen(
-            onContinueAsGuest = {
-                scope.launch { ApiKeyManager.completeGuestOnboarding(context) }
-            }
-        )
+        WelcomeScreen(onContinueAsGuest = { scope.launch { ApiKeyManager.completeGuestOnboarding(context) } })
         return
     }
-
     if (!profileSetupComplete) {
-        ProfileSetupScreen(
-            onSave = { selectedLanguage, profileName, avatar ->
-                scope.launch {
-                    ApiKeyManager.saveProfileSetup(
-                        context, selectedLanguage, profileName, avatar
-                    )
-                }
-            }
-        )
+        ProfileSetupScreen { lang, name, avatar ->
+            scope.launch { ApiKeyManager.saveProfileSetup(context, lang, name, avatar) }
+        }
         return
     }
 
     val navController: NavHostController = rememberNavController()
-    val navItems = if (language == "Hindi") {
-        listOf(
-            NavItem("home", "होम", Icons.Filled.Home),
-            NavItem("search", "खोजें", Icons.Filled.Search),
-            NavItem("library", "लाइब्रेरी", Icons.Filled.List),
-            NavItem("settings", "सेटिंग्स", Icons.Filled.Settings)
-        )
-    } else {
-        listOf(
-            NavItem("home", "Home", Icons.Filled.Home),
-            NavItem("search", "Search", Icons.Filled.Search),
-            NavItem("library", "Library", Icons.Filled.List),
-            NavItem("settings", "Settings", Icons.Filled.Settings)
-        )
-    }
+    val navItems = if (language == "Hindi") listOf(
+        NavItem("home", "होम", Icons.Filled.Home), NavItem("search", "खोजें", Icons.Filled.Search),
+        NavItem("library", "लाइब्रेरी", Icons.Filled.List), NavItem("settings", "सेटिंग्स", Icons.Filled.Settings)
+    ) else listOf(
+        NavItem("home", "Home", Icons.Filled.Home), NavItem("search", "Search", Icons.Filled.Search),
+        NavItem("library", "Library", Icons.Filled.List), NavItem("settings", "Settings", Icons.Filled.Settings)
+    )
 
     Scaffold(
         containerColor = Color(0xFF090A0F),
         bottomBar = {
-            NavigationBar(
-                containerColor = Color(0xFF11131A),
-                contentColor = Color.White
-            ) {
-                val backStackEntry by navController.currentBackStackEntryAsState()
-                val currentRoute = backStackEntry?.destination?.route
-
+            NavigationBar(containerColor = Color(0xFF11131A), contentColor = Color.White) {
+                val entry by navController.currentBackStackEntryAsState()
                 navItems.forEach { item ->
                     NavigationBarItem(
-                        selected = currentRoute == item.route,
-                        onClick = {
-                            navController.navigate(item.route) {
-                                popUpTo(navController.graph.startDestinationId)
-                                launchSingleTop = true
-                            }
-                        },
+                        selected = entry?.destination?.route == item.route,
+                        onClick = { navController.navigate(item.route) {
+                            popUpTo(navController.graph.startDestinationId); launchSingleTop = true
+                        } },
                         icon = { Icon(item.icon, contentDescription = item.label) },
                         label = { Text(item.label) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color.White,
-                            selectedTextColor = Color(0xFFE50914),
-                            indicatorColor = Color(0xFF3A151B),
-                            unselectedIconColor = Color(0xFF858894),
+                            selectedIconColor = Color.White, selectedTextColor = Color(0xFFE50914),
+                            indicatorColor = Color(0xFF3A151B), unselectedIconColor = Color(0xFF858894),
                             unselectedTextColor = Color(0xFF858894)
                         )
                     )
                 }
             }
         }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = "home",
-            modifier = Modifier.padding(innerPadding)
-        ) {
+    ) { padding ->
+        NavHost(navController, startDestination = "home", modifier = Modifier.padding(padding)) {
             composable("home") { HomeScreen() }
             composable("search") { SearchScreen() }
             composable("library") { LibraryScreen() }
             composable("settings") {
-                IntegrationsScreen(onOpenTmdb = { navController.navigate("tmdb_settings") })
+                IntegrationsScreen(
+                    onOpenTmdb = { navController.navigate("tmdb_settings") },
+                    onManageProfiles = { navController.navigate("profiles") },
+                    activeProfileName = profiles.firstOrNull { it.id == activeProfileId }?.name ?: "My Profile"
+                )
             }
             composable("tmdb_settings") { TmdbSettingsScreen() }
+            composable("profiles") {
+                ProfilesScreen(
+                    profiles, activeProfileId,
+                    onAdd = { scope.launch { ApiKeyManager.addProfile(context, it) } },
+                    onUpdate = { scope.launch { ApiKeyManager.updateProfile(context, it) } },
+                    onDelete = { scope.launch { ApiKeyManager.deleteProfile(context, it) } },
+                    onSelect = { scope.launch { ApiKeyManager.selectProfile(context, it) } }
+                )
+            }
         }
     }
 }
