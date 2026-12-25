@@ -40,7 +40,7 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
     val saved = watchlist.any { it.id == movieId && (it.media_type ?: "movie") == mediaType }
 
     LaunchedEffect(movieId, mediaType, apiKey) {
-        if (apiKey.isBlank()) {
+        if (apiKey.isBlank() && mediaType != "anilist") {
             error = "Movie details ke liye Settings mein TMDB API key connect karein."
             return@LaunchedEffect
         }
@@ -80,7 +80,7 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
         }
         error?.let { Text(it, color = Color.White, modifier = Modifier.padding(24.dp)) }
         details?.let { movie ->
-            val backdrop = movie.backdropUrl ?: movie.backdrop_path?.let { "https://image.tmdb.org/t/p/w780$it" }
+            val backdrop = movie.backdropUrl ?: movie.posterUrl ?: movie.backdrop_path?.let { "https://image.tmdb.org/t/p/w780$it" }
             Box(Modifier.fillMaxWidth().height(300.dp)) {
                 if (backdrop != null) {
                     AsyncImage(model = backdrop, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
