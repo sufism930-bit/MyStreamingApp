@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +70,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
     var seriesFranchises by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var animeFranchises by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var recommendations by remember { mutableStateOf<List<Movie>>(emptyList()) }
+    var selectedFolder by remember { mutableStateOf<Pair<String, List<Movie>>?>(null) }
     var genreRows by remember { mutableStateOf<Map<String, List<Movie>>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -200,20 +202,18 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                 if (popularAnime.isNotEmpty()) item { MovieSection("Popular Anime", "Popular anime series", popularAnime, onOpenContent) }
                 if (airingAnime.isNotEmpty()) item { MovieSection("Currently Airing Anime", "Anime with releasing status", airingAnime, onOpenContent) }
                 if (animeMovies.isNotEmpty()) item { MovieSection("New & Popular Anime Movies • $currentYear", "Popular anime films from $currentYear", animeMovies, onOpenContent) }
-                animeYears.forEach { (year, titles) ->
-                    if (titles.isNotEmpty()) item { MovieSection("Anime Series • $year", "TV anime that started in $year", titles, onOpenContent) }
+
+                if (animeYears.values.any { it.isNotEmpty() }) item {
+                    FolderSection("ANIME YEAR-WISE COLLECTIONS", animeYears.toList().sortedByDescending { it.first }.map { it.first.toString() to it.second }.filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
-                if (movieFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("MOVIE UNIVERSES") }
-                movieFranchises.forEach { (name, titles) ->
-                    if (titles.isNotEmpty()) item { MovieSection("$name • Movies", "Explore the $name movie collection", titles, onOpenContent) }
+                if (movieFranchises.values.any { it.isNotEmpty() }) item {
+                    FolderSection("MOVIE UNIVERSES & FRANCHISES", movieFranchises.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
-                if (seriesFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("SERIES UNIVERSES") }
-                seriesFranchises.forEach { (name, titles) ->
-                    if (titles.isNotEmpty()) item { MovieSection("$name • Series", "Explore $name television titles", titles, onOpenContent) }
+                if (seriesFranchises.values.any { it.isNotEmpty() }) item {
+                    FolderSection("SERIES UNIVERSES & FRANCHISES", seriesFranchises.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
-                if (animeFranchises.values.any { it.isNotEmpty() }) item { CollectionHeading("ANIME UNIVERSES") }
-                animeFranchises.forEach { (name, titles) ->
-                    if (titles.isNotEmpty()) item { MovieSection("$name • Anime", "Explore the $name anime collection", titles, onOpenContent) }
+                if (animeFranchises.values.any { it.isNotEmpty() }) item {
+                    FolderSection("ANIME UNIVERSES & FRANCHISES", animeFranchises.toList().filter { it.second.isNotEmpty() }) { selectedFolder = it }
                 }
                 homeGenres.forEach { genre ->
                     val items = genreRows[genre.title].orEmpty()
@@ -223,14 +223,71 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                     Text("Abhi content nahi mil raha. Retry karke dekhein.", color = MutedText, modifier = Modifier.padding(24.dp))
                 }
             }
+
+        }
+        selectedFolder?.let { folder ->
+            FolderContentsDialog(folder.first, folder.second, onDismiss = { selectedFolder = null }, onOpenContent = onOpenContent)
         }
     }
 }
 
 @Composable
-private fun CollectionHeading(title: String) {
-    Text(title, color = AccentRed, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-        modifier = Modifier.padding(start = 20.dp, top = 28.dp, bottom = 2.dp))
+private fun FolderSection(title: String, folders: List<Pair<String, List<Movie>>>, onOpen: (Pair<String, List<Movie>>) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        Text(title, color = AccentRed, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
+        folders.forEach { folder ->
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onOpen(folder) },
+                color = SurfaceBlack, shape = RoundedCornerShape(10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("📁", fontSize = 22.sp)
+                    Spacer(Modifier.width(13.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(folder.first, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(folder.second.size.toString() + " titles available", color = MutedText, fontSize = 10.sp)
+                    }
+                    Icon(Icons.Default.ChevronRight, contentDescription = "Open folder", tint = MutedText)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderContentsDialog(title: String, movies: List<Movie>, onDismiss: () -> Unit, onOpenContent: (Int, String) -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(color = SurfaceBlack, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 620.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📁  " + title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Close", color = AccentRed) }
+                }
+                Text(movies.size.toString() + " titles", color = MutedText, fontSize = 11.sp)
+                Spacer(Modifier.height(10.dp))
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(movies, key = { it.contentType + "-" + it.id }) { movie ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF20232D))
+                                .clickable { onOpenContent(movie.id, movie.contentType) }.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val poster = movie.imageUrl ?: tmdbImage(movie.poster_path, "w185")
+                            if (poster != null) AsyncImage(model = poster, contentDescription = null, contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(48.dp, 66.dp).clip(RoundedCornerShape(5.dp)))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(movie.displayTitle, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text((movie.displayDate?.take(4) ?: "Year unknown") + " • " + movie.contentType.uppercase(), color = MutedText, fontSize = 10.sp)
+                            }
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MutedText)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
