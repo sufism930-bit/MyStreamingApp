@@ -56,7 +56,7 @@ fun AppRoot() {
     val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
 
     if (!onboardingComplete) {
-        WelcomeScreen { scope.launch { ApiKeyManager.completeGuestOnboarding(context) } }
+        WelcomeScreen(onContinueAsGuest = { scope.launch { ApiKeyManager.completeGuestOnboarding(context) } })
         return
     }
     if (!profileSetupComplete) {
