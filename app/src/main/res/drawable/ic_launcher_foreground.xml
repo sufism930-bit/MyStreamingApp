@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep dimensional ribbon shadow -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M76,25 C66,16 44,16 32,26 C18,38 28,49 45,55 L64,62 C81,68 84,79 73,88 C61,98 40,96 28,86"
+        android:strokeColor="#4A176F"
+        android:strokeWidth="18"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Main intertwined S ribbon -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M76,23 C66,14 44,14 32,25 C18,37 28,48 45,54 L64,61 C81,67 84,78 73,87 C61,97 40,95 28,85"
+        android:strokeColor="#A52BE0"
+        android:strokeWidth="13"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Magenta highlight along the upper ribbon edge -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M76,23 C66,14 44,14 32,25 C18,37 28,48 45,54"
+        android:strokeColor="#F45BD8"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Lower ribbon highlight -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M64,61 C81,67 84,78 73,87 C61,97 40,95 28,85"
+        android:strokeColor="#D94BCF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Subtle crossing accent, suggesting a continuous folded ribbon -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M43,53 C53,57 64,61 72,66"
+        android:strokeColor="#F7A0E7"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+</vector>
