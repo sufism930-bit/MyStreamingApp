@@ -29,6 +29,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.navigation.NavType
 import kotlinx.coroutines.launch
 
 private val SmflixColors = darkColorScheme(
@@ -99,9 +101,25 @@ fun AppRoot() {
         }
     ) { padding ->
         NavHost(navController, startDestination = "home", modifier = Modifier.padding(padding)) {
-            composable("home") { HomeScreen(onOpenTmdbSettings = { navController.navigate("tmdb_settings") }) }
-            composable("search") { SearchScreen() }
-            composable("library") { LibraryScreen() }
+            composable("home") { HomeScreen(
+                onOpenTmdbSettings = { navController.navigate("tmdb_settings") },
+                onOpenMovie = { navController.navigate("details/$it") }
+            ) }
+            composable("search") { SearchScreen(onOpenMovie = { navController.navigate("details/$it") }) }
+            composable("library") { LibraryScreen(
+                onOpenMovie = { navController.navigate("details/$it") },
+                onBrowse = { navController.navigate("search") }
+            ) }
+            composable(
+                route = "details/{movieId}",
+                arguments = listOf(navArgument("movieId") { type = NavType.IntType })
+            ) { entry ->
+                MovieDetailsScreen(
+                    movieId = entry.arguments?.getInt("movieId") ?: 0,
+                    onBack = { navController.popBackStack() },
+                    onOpenMovie = { navController.navigate("details/$it") }
+                )
+            }
             composable("settings") {
                 IntegrationsScreen(
                     onOpenTmdb = { navController.navigate("tmdb_settings") },
