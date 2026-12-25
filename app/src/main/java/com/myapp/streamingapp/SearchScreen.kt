@@ -2,9 +2,11 @@ package com.myapp.streamingapp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -23,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
-import retrofit2.HttpException
 
 private val SearchBackground = Color(0xFF090A0F)
 private val SearchSurface = Color(0xFF151720)
@@ -38,10 +39,12 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
     var results by remember { mutableStateOf<List<Movie>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var selectedFilter by remember { mutableStateOf("All") }
+    var selectedSort by remember { mutableStateOf("Relevance") }
 
     LaunchedEffect(query, apiKey) {
-        val searchTerm = query.trim()
-        if (searchTerm.length < 2 || apiKey.isBlank()) {
+        val term = query.trim()
+        if (term.length < 2) {
             results = emptyList()
             loading = false
             error = null
@@ -50,37 +53,49 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
         delay(400)
         loading = true
         error = null
-        try {
-            val tmdbResults = TmdbApi.service.searchMovies(apiKey, searchTerm, includeAdult = false)
-                .results.filter { it.media_type == "movie" || it.media_type == "tv" }
-            val animeResults = runCatching { AniListApi.searchAnime(searchTerm) }.getOrDefault(emptyList())
-            val seen = mutableSetOf<String>()
-            results = (tmdbResults + animeResults).filter { item ->
-                val key = "${item.displayTitle.trim().lowercase()}-${item.displayDate?.take(4).orEmpty()}"
-                seen.add(key)
-            }
-        } catch (exception: HttpException) {
-            error = when (exception.code()) {
-                401, 403 -> "TMDB API key invalid hai. Settings mein key verify karein."
-                429 -> "Search limit reach ho gayi. Thodi der baad try karein."
-                in 500..599 -> "TMDB server abhi unavailable hai. Dobara try karein."
-                else -> "Search error (${exception.code()}). Dobara try karein."
-            }
-            results = emptyList()
-        } catch (_: Exception) {
-            error = "Internet connection check karein aur dobara try karein."
-            results = emptyList()
-        } finally {
-            loading = false
+        val tmdb = if (apiKey.isNotBlank()) runCatching {
+            TmdbApi.service.searchMovies(apiKey, term, includeAdult = false).results
+                .filter { it.media_type == "movie" || it.media_type == "tv" }
+        }.getOrDefault(emptyList()) else emptyList()
+        val anime = runCatching { AniListApi.searchAnime(term) }.getOrDefault(emptyList())
+        val tvmaze = runCatching { TvMazeApi.search(term) }.getOrDefault(emptyList())
+        val seen = mutableSetOf<String>()
+        results = (tmdb + anime + tvmaze).filter { item ->
+            val normalizedTitle = item.displayTitle.trim().lowercase()
+            val year = item.displayDate?.take(4).orEmpty()
+            seen.add("$normalizedTitle-$year")
+        }
+        if (results.isEmpty()) {
+            error = if (apiKey.isBlank()) {
+                "TMDB results ke liye Settings mein API key add karein. AniList aur TVmaze par bhi result nahi mila."
+            } else "Koi result nahi mila. Spelling check karke dobara try karein."
+        }
+        loading = false
+    }
+
+    val filteredResults = results.filter { item ->
+        when (selectedFilter) {
+            "Movies" -> item.contentType == "movie"
+            "Series" -> item.contentType == "tv" || item.contentType == "tvmaze"
+            "Anime" -> item.contentType == "anilist"
+            else -> true
+        }
+    }.let { list ->
+        when (selectedSort) {
+            "Rating" -> list.sortedByDescending { it.vote_average ?: -1.0 }
+            "Newest" -> list.sortedByDescending { it.displayDate.orEmpty() }
+            "A–Z" -> list.sortedBy { it.displayTitle.lowercase() }
+            else -> list
         }
     }
 
     Column(Modifier.fillMaxSize().background(SearchBackground).padding(horizontal = 18.dp, vertical = 16.dp)) {
-        Text("Discover Movies & Anime", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Search movies, anime and TV series", color = SearchMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
+        Text("Universal Discovery", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Movies • TV Shows • Anime", color = SearchMuted, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
         OutlinedTextField(
             value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-            placeholder = { Text("Search movies, anime, series...", color = SearchMuted) },
+            placeholder = { Text("Search title, movie, anime or series...", color = SearchMuted) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = SearchMuted) },
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
@@ -94,20 +109,46 @@ fun SearchScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }) {
                 focusedContainerColor = SearchSurface, unfocusedContainerColor = SearchSurface
             )
         )
+        if (query.trim().length >= 2) {
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("All", "Movies", "Series", "Anime").forEach { filter ->
+                    FilterChip(
+                        selected = selectedFilter == filter, onClick = { selectedFilter = filter },
+                        label = { Text(filter) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFF48151B),
+                            selectedLabelColor = Color.White, labelColor = SearchMuted
+                        )
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sort:", color = SearchMuted, fontSize = 12.sp)
+                listOf("Relevance", "Rating", "Newest", "A–Z").forEach { sort ->
+                    FilterChip(selected = selectedSort == sort, onClick = { selectedSort = sort },
+                        label = { Text(sort, fontSize = 11.sp) })
+                }
+            }
+        }
         when {
-            apiKey.isBlank() -> SearchMessage("Pehle Settings mein TMDB API key connect karein.")
             query.trim().length < 2 -> SearchMessage("Search ke liye kam se kam 2 letters likhein.")
             loading -> Box(Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = SearchRed)
             }
             error != null -> SearchMessage(error.orEmpty())
-            results.isEmpty() -> SearchMessage("Koi result nahi mila. Spelling check karke dobara try karein.")
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 18.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                items(results, key = { "${it.contentType}-${it.id}" }) { item ->
-                    SearchResultRow(item) { onOpenMovie(item.id, item.contentType) }
+            filteredResults.isEmpty() -> SearchMessage("Is category mein koi result nahi mila.")
+            else -> {
+                Text("\${filteredResults.size} results  •  TMDB + AniList + TVmaze",
+                    color = SearchMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    items(filteredResults, key = { "\${it.contentType}-\${it.id}" }) { item ->
+                        SearchResultRow(item) { onOpenMovie(item.id, item.contentType) }
+                    }
                 }
             }
         }
@@ -136,11 +177,16 @@ private fun SearchResultRow(item: Movie, onClick: () -> Unit) {
             Text("No poster", color = SearchMuted, fontSize = 11.sp)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp, top = 3.dp)) {
-            Text(item.displayTitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                "${when (item.contentType) { "tv" -> "TV Series"; "anilist" -> "Anime"; else -> "Movie" }}  •  ${item.displayDate?.take(4) ?: "Year unavailable"}  •  ★ ${item.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
-                color = Color(0xFFFFC857), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)
-            )
+            Text(item.displayTitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val typeLabel = when (item.contentType) {
+                "tv" -> "TV Series"
+                "tvmaze" -> "TV Series • TVmaze"
+                "anilist" -> "Anime • AniList"
+                else -> "Movie"
+            }
+            Text("$typeLabel  •  \${item.displayDate?.take(4) ?: "Year unavailable"}  •  ★ \${item.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}",
+                color = Color(0xFFFFC857), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             if (!item.overview.isNullOrBlank()) Text(
                 item.overview, color = SearchMuted, fontSize = 11.sp, lineHeight = 16.sp,
                 maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp)
