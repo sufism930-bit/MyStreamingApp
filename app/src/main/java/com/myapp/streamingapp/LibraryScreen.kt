@@ -23,7 +23,6 @@ import kotlinx.coroutines.launch
 
 private val LibraryBlack = Color(0xFF070709)
 private val LibrarySurface = Color(0xFF141418)
-private val LibraryRed = Color(0xFFF4F4F5)
 private val LibraryMuted = Color(0xFFA1A1AA)
 
 @Composable
@@ -31,6 +30,7 @@ fun LibraryScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }, onBrowse: ()
     val activeAccent = SmflixThemeState.accent
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
     val watchlist by ApiKeyManager.getWatchlist(context, activeProfileId).collectAsState(initial = emptyList())
 
@@ -54,7 +54,7 @@ fun LibraryScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }, onBrowse: ()
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(watchlist, key = { "${it.media_type ?: "movie"}-${it.id}" }) { movie ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LibrarySurface).clickable { onOpenMovie(movie.id, movie.contentType) }.padding(10.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LibrarySurface).clickable { SmflixHaptics.perform(context, hapticIntensity, strong = true); onOpenMovie(movie.id, movie.contentType) }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val poster = movie.imageUrl ?: movie.poster_path?.let { "https://image.tmdb.org/t/p/w185$it" }
@@ -68,9 +68,9 @@ fun LibraryScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }, onBrowse: ()
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(movie.displayTitle, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("${when (movie.contentType) { "tv", "tvmaze" -> "TV Series"; "anilist" -> "Anime"; else -> "Movie" }}  •  ${movie.displayDate?.take(4) ?: "Year N/A"}  •  ★ ${movie.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}", color = LibraryMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-                            Text("View details", color = LibraryRed, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                            Text("View details", color = activeAccent, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                         }
-                        IconButton(onClick = { scope.launch { ApiKeyManager.removeFromWatchlist(context, activeProfileId, movie.id, movie.contentType) } }) {
+                        IconButton(onClick = { SmflixHaptics.perform(context, hapticIntensity); scope.launch { ApiKeyManager.removeFromWatchlist(context, activeProfileId, movie.id, movie.contentType) } }) {
                             Text("×", color = LibraryRed, fontSize = 24.sp)
                         }
                     }
