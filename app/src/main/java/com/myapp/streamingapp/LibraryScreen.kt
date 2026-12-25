@@ -55,7 +55,7 @@ fun LibraryScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }, onBrowse: ()
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LibrarySurface).clickable { onOpenMovie(movie.id, movie.contentType) }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val poster = movie.poster_path?.let { "https://image.tmdb.org/t/p/w185$it" }
+                        val poster = movie.imageUrl ?: movie.poster_path?.let { "https://image.tmdb.org/t/p/w185$it" }
                         if (poster != null) {
                             AsyncImage(model = poster, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp, 104.dp).clip(RoundedCornerShape(7.dp)))
                         } else {
@@ -65,7 +65,7 @@ fun LibraryScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }, onBrowse: ()
                         }
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(movie.displayTitle, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("${if (movie.contentType == "tv") "TV / Anime" else "Movie"}  •  ${movie.displayDate?.take(4) ?: "Year N/A"}  •  ★ ${movie.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}", color = LibraryMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            Text("${when (movie.contentType) { "tv", "tvmaze" -> "TV Series"; "anilist" -> "Anime"; else -> "Movie" }}  •  ${movie.displayDate?.take(4) ?: "Year N/A"}  •  ★ ${movie.vote_average?.let { String.format("%.1f", it) } ?: "N/A"}", color = LibraryMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             Text("View details", color = LibraryRed, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                         }
                         IconButton(onClick = { scope.launch { ApiKeyManager.removeFromWatchlist(context, activeProfileId, movie.id, movie.contentType) } }) {
