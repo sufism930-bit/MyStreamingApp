@@ -100,7 +100,7 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
         }
         if (loading && details == null) {
             Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = DetailsRed)
+                CircularProgressIndicator(color = SmflixThemeState.accent)
             }
         }
         error?.let { Text(it, color = Color.White, modifier = Modifier.padding(24.dp)) }
@@ -129,7 +129,7 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
                         else ApiKeyManager.addToWatchlist(context, activeProfileId, movie.asMovie(mediaType))
                     }
                 }, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = if (saved) DetailsSurface else DetailsRed),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (saved) DetailsSurface else SmflixThemeState.accent),
                     shape = RoundedCornerShape(9.dp)) {
                     Text(if (saved) "✓  Added to Watchlist" else "+  Add to Watchlist", color = Color.White)
                 }
