@@ -3,7 +3,10 @@ package com.myapp.streamingapp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
@@ -11,6 +14,7 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -18,12 +22,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -32,6 +40,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
 import kotlinx.coroutines.launch
+
+object SmflixThemeState {
+    var accent by mutableStateOf(Color(0xFFF4F4F5))
+    fun reset() { accent = Color(0xFFF4F4F5) }
+}
 
 private val SmflixColors = darkColorScheme(
     primary = Color(0xFFE50914), onPrimary = Color.White,
@@ -78,24 +91,38 @@ fun AppRoot() {
     )
 
     Scaffold(
-        containerColor = Color(0xFF090A0F),
+        containerColor = Color(0xFF070709),
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF11131A), contentColor = Color.White) {
-                val entry by navController.currentBackStackEntryAsState()
-                navItems.forEach { item ->
-                    NavigationBarItem(
-                        selected = entry?.destination?.route == item.route,
-                        onClick = { navController.navigate(item.route) {
-                            popUpTo(navController.graph.startDestinationId); launchSingleTop = true
-                        } },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color.White, selectedTextColor = Color(0xFFE50914),
-                            indicatorColor = Color(0xFF3A151B), unselectedIconColor = Color(0xFF858894),
-                            unselectedTextColor = Color(0xFF858894)
-                        )
-                    )
+            val entry by navController.currentBackStackEntryAsState()
+            Box(Modifier.fillMaxWidth().background(Color.Transparent).padding(bottom = 12.dp, top = 5.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Surface(
+                    color = Color(0xE6141418),
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                    shadowElevation = 16.dp
+                ) {
+                    Row(Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        navItems.forEach { item ->
+                            val selected = entry?.destination?.route == item.route
+                            Surface(
+                                onClick = { navController.navigate(item.route) {
+                                    popUpTo(navController.graph.startDestinationId); launchSingleTop = true
+                                } },
+                                color = if (selected) SmflixThemeState.accent else Color.Transparent,
+                                contentColor = if (selected) Color(0xFF09090B) else Color(0xFFA1A1AA),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                ) {
+                                    Icon(item.icon, contentDescription = item.label, modifier = Modifier.size(17.dp))
+                                    Text(item.label, fontSize = 11.sp, fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
