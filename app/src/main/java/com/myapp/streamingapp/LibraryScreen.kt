@@ -21,20 +21,20 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
-private val LibraryBlack = Color(0xFF090A0F)
-private val LibrarySurface = Color(0xFF151720)
-private val LibraryRed = Color(0xFFE50914)
-private val LibraryMuted = Color(0xFF9A9DA8)
+private val LibraryBlack = Color(0xFF070709)
+private val LibrarySurface = Color(0xFF141418)
+private val LibraryRed = Color(0xFFF4F4F5)
+private val LibraryMuted = Color(0xFFA1A1AA)
 
 @Composable
 fun LibraryScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }, onBrowse: () -> Unit = {}) {
-    val context = LocalContext.current
+    val activeAccent = SmflixThemeState.accent\n    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
     val watchlist by ApiKeyManager.getWatchlist(context, activeProfileId).collectAsState(initial = emptyList())
 
     Column(Modifier.fillMaxSize().background(LibraryBlack).padding(horizontal = 18.dp, vertical = 18.dp)) {
-        Text("My Library", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+        Text("WATCHLIST", color = activeAccent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)\n        Text("My Library", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         Text("Your saved movies and anime", color = LibraryMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
         if (watchlist.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -42,7 +42,7 @@ fun LibraryScreen(onOpenMovie: (Int, String) -> Unit = { _, _ -> }, onBrowse: ()
                     Text("Your watchlist is empty", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Save movies and anime from their details page.", color = LibraryMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = onBrowse, colors = ButtonDefaults.buttonColors(containerColor = LibraryRed)) {
+                    Button(onClick = onBrowse, colors = ButtonDefaults.buttonColors(containerColor = activeAccent)) {
                         Text("Discover Movies & Anime")
                     }
                 }
