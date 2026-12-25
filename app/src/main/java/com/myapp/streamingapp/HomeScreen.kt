@@ -225,7 +225,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
 
     Column(Modifier.fillMaxSize().background(ScreenBlack)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmflixLogoMark(logoVariant, size = 32.dp)
+            SmflixLogoMark(logoVariant, iconSize = 32.dp)
             Spacer(Modifier.width(7.dp))
             Text("SMFLIX", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
