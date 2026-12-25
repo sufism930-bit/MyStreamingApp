@@ -74,6 +74,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
     val activeAccent = SmflixThemeState.accent
     val context = LocalContext.current
     val animationMode by SmflixUiPreferences.animationMode(context).collectAsState(initial = "On")
+    val logoVariant by SmflixUiPreferences.logoVariant(context).collectAsState(initial = "violet")
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
     val watchlist by ApiKeyManager.getWatchlist(context, activeProfileId).collectAsState(initial = emptyList())
@@ -224,8 +225,9 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
 
     Column(Modifier.fillMaxSize().background(ScreenBlack)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("SM", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-            Text("FLIX", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            SmflixLogoMark(logoVariant, size = 32.dp)
+            Spacer(Modifier.width(7.dp))
+            Text("SMFLIX", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) { Text("CINEMA • SERIES • ANIME", color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.width(8.dp)); TextButton(onClick = { SmflixThemeState.reset() }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp)) { Text("RESET", color = activeAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold) } }
         }
