@@ -33,19 +33,20 @@ val smflixLogoVariants = listOf(
 )
 
 @Composable
-fun SmflixLogoMark(variantId: String, modifier: Modifier = Modifier, size: Dp = 34.dp) {
+fun SmflixLogoMark(variantId: String, modifier: Modifier = Modifier, iconSize: Dp = 34.dp) {
     val variant = smflixLogoVariants.firstOrNull { it.id == variantId } ?: smflixLogoVariants.first()
-    Canvas(modifier.size(size)) {
+    Canvas(modifier.size(iconSize)) {
+        val canvasSize = this.size
         val ribbon = Path().apply {
-            moveTo(size.width * 0.76f, size.height * 0.22f)
-            cubicTo(size.width * 0.62f, size.height * 0.08f, size.width * 0.34f, size.height * 0.12f, size.width * 0.24f, size.height * 0.28f)
-            cubicTo(size.width * 0.12f, size.height * 0.46f, size.width * 0.34f, size.height * 0.51f, size.width * 0.49f, size.height * 0.57f)
-            cubicTo(size.width * 0.70f, size.height * 0.65f, size.width * 0.79f, size.height * 0.76f, size.width * 0.65f, size.height * 0.87f)
-            cubicTo(size.width * 0.51f, size.height * 0.98f, size.width * 0.31f, size.height * 0.91f, size.width * 0.22f, size.height * 0.81f)
+            moveTo(canvasSize.width * 0.76f, canvasSize.height * 0.22f)
+            cubicTo(canvasSize.width * 0.62f, canvasSize.height * 0.08f, canvasSize.width * 0.34f, canvasSize.height * 0.12f, canvasSize.width * 0.24f, canvasSize.height * 0.28f)
+            cubicTo(canvasSize.width * 0.12f, canvasSize.height * 0.46f, canvasSize.width * 0.34f, canvasSize.height * 0.51f, canvasSize.width * 0.49f, canvasSize.height * 0.57f)
+            cubicTo(canvasSize.width * 0.70f, canvasSize.height * 0.65f, canvasSize.width * 0.79f, canvasSize.height * 0.76f, canvasSize.width * 0.65f, canvasSize.height * 0.87f)
+            cubicTo(canvasSize.width * 0.51f, canvasSize.height * 0.98f, canvasSize.width * 0.31f, canvasSize.height * 0.91f, canvasSize.width * 0.22f, canvasSize.height * 0.81f)
         }
-        drawPath(ribbon, Color(0xFF09040F), style = Stroke(width = size.width * 0.22f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(ribbon, Brush.linearGradient(variant.colors), style = Stroke(width = size.width * 0.16f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(ribbon, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), variant.colors.last().copy(alpha = 0.15f))), style = Stroke(width = size.width * 0.025f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(ribbon, Color(0xFF09040F), style = Stroke(width = canvasSize.width * 0.22f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(ribbon, Brush.linearGradient(variant.colors), style = Stroke(width = canvasSize.width * 0.16f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(ribbon, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), variant.colors.last().copy(alpha = 0.15f))), style = Stroke(width = canvasSize.width * 0.025f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -63,7 +64,7 @@ fun SmflixLogoPicker(selectedId: String, onSelect: (String) -> Unit) {
             ) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF050507)), contentAlignment = Alignment.Center) {
-                        SmflixLogoMark(variant.id, size = 39.dp)
+                        SmflixLogoMark(variant.id, iconSize = 39.dp)
                     }
                     Column(Modifier.weight(1f)) {
                         Text(variant.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
