@@ -96,7 +96,7 @@ fun MovieDetailsScreen(movieId: Int, mediaType: String = "movie", onBack: () -> 
                 Spacer(Modifier.height(18.dp))
                 Button(onClick = {
                     scope.launch {
-                        if (saved) ApiKeyManager.removeFromWatchlist(context, activeProfileId, movieId)
+                        if (saved) ApiKeyManager.removeFromWatchlist(context, activeProfileId, movieId, mediaType)
                         else ApiKeyManager.addToWatchlist(context, activeProfileId, movie.asMovie(mediaType))
                     }
                 }, modifier = Modifier.fillMaxWidth(),
