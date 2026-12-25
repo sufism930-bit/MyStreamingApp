@@ -19,13 +19,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.launch
 
 private val SmflixColors = darkColorScheme(
     primary = Color(0xFFE50914),
@@ -61,6 +65,19 @@ private val navItems = listOf(
 
 @Composable
 fun AppRoot() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val onboardingComplete by ApiKeyManager.hasCompletedOnboarding(context).collectAsState(initial = false)
+
+    if (!onboardingComplete) {
+        WelcomeScreen(
+            onContinueAsGuest = {
+                scope.launch { ApiKeyManager.completeGuestOnboarding(context) }
+            }
+        )
+        return
+    }
+
     val navController: NavHostController = rememberNavController()
 
     Scaffold(
