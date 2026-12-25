@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.map
 object SmflixUiPreferences {
     private val refreshRateKey = stringPreferencesKey("ui_refresh_rate")
     private val hapticIntensityKey = stringPreferencesKey("ui_haptic_intensity")
+    private val animationModeKey = stringPreferencesKey("ui_animation_mode")
 
     fun refreshRate(context: Context): Flow<String> =
         context.dataStore.data.map { it[refreshRateKey] ?: "Auto" }
@@ -25,6 +26,13 @@ object SmflixUiPreferences {
 
     suspend fun setHapticIntensity(context: Context, value: String) {
         context.dataStore.edit { it[hapticIntensityKey] = value }
+    }
+
+    fun animationMode(context: Context): Flow<String> =
+        context.dataStore.data.map { it[animationModeKey] ?: "On" }
+
+    suspend fun setAnimationMode(context: Context, value: String) {
+        context.dataStore.edit { it[animationModeKey] = value }
     }
 }
 
