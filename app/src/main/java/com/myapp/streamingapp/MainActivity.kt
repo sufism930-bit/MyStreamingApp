@@ -9,72 +9,105 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
+private val SmflixColors = darkColorScheme(
+    primary = Color(0xFFE50914),
+    onPrimary = Color.White,
+    background = Color(0xFF090A0F),
+    surface = Color(0xFF11131A),
+    onSurface = Color.White
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-            super.onCreate(savedInstanceState)
-                    setContent {
-                                MaterialTheme {
-                                                AppRoot()
-                                                            }
-                                                                    }
-                                                                        }
-                                                                        }
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(colorScheme = SmflixColors) {
+                AppRoot()
+            }
+        }
+    }
+}
 
-                                                                        data class NavItem(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+data class NavItem(
+    val route: String,
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+)
 
-                                                                        val navItems = listOf(
-                                                                            NavItem("home", "Home", Icons.Filled.Home),
-                                                                                NavItem("search", "Search", Icons.Filled.Search),
-                                                                                    NavItem("library", "Library", Icons.Filled.List),
-                                                                                        NavItem("settings", "Settings", Icons.Filled.Settings)
-                                                                                        )
+private val navItems = listOf(
+    NavItem("home", "Home", Icons.Filled.Home),
+    NavItem("search", "Search", Icons.Filled.Search),
+    NavItem("library", "Library", Icons.Filled.List),
+    NavItem("settings", "Settings", Icons.Filled.Settings)
+)
 
-                                                                                        @Composable
-                                                                                        fun AppRoot() {
-                                                                                            val navController: NavHostController = rememberNavController()
+@Composable
+fun AppRoot() {
+    val navController: NavHostController = rememberNavController()
 
-                                                                                                Scaffold(
-                                                                                                        bottomBar = {
-                                                                                                                    NavigationBar {
-                                                                                                                                    val backStackEntry by navController.currentBackStackEntryAsState()
-                                                                                                                                                    val currentRoute = backStackEntry?.destination?.route
+    Scaffold(
+        containerColor = Color(0xFF090A0F),
+        bottomBar = {
+            NavigationBar(
+                containerColor = Color(0xFF11131A),
+                contentColor = Color.White
+            ) {
+                val backStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = backStackEntry?.destination?.route
 
-                                                                                                                                                                    navItems.forEach { item ->
-                                                                                                                                                                                        NavigationBarItem(
-                                                                                                                                                                                                                selected = currentRoute == item.route,
-                                                                                                                                                                                                                                        onClick = {
-                                                                                                                                                                                                                                                                    navController.navigate(item.route) {
-                                                                                                                                                                                                                                                                                                    popUpTo(navController.graph.startDestinationId)
-                                                                                                                                                                                                                                                                                                                                    launchSingleTop = true
-                                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                                                                        },
-                                                                                                                                                                                                                                                                                                                                                                                                                icon = { Icon(item.icon, contentDescription = item.label) },
-                                                                                                                                                                                                                                                                                                                                                                                                                                        label = { Text(item.label) }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                            )
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ) { innerPadding ->
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            NavHost(
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        navController = navController,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    startDestination = "home",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                modifier = Modifier.padding(innerPadding)
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ) {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    composable("home") { HomeScreen() }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                composable("search") { SearchScreen() }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            composable("library") { LibraryScreen() }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    composable("settings") { IntegrationsScreen(onOpenTmdb = { navController.navigate("tmdb_settings") }) }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                composable("tmdb_settings") { TmdbSettingsScreen() }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    }
+                navItems.forEach { item ->
+                    NavigationBarItem(
+                        selected = currentRoute == item.route,
+                        onClick = {
+                            navController.navigate(item.route) {
+                                popUpTo(navController.graph.startDestinationId)
+                                launchSingleTop = true
+                            }
+                        },
+                        icon = { Icon(item.icon, contentDescription = item.label) },
+                        label = { Text(item.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color.White,
+                            selectedTextColor = Color(0xFFE50914),
+                            indicatorColor = Color(0xFF3A151B),
+                            unselectedIconColor = Color(0xFF858894),
+                            unselectedTextColor = Color(0xFF858894)
+                        )
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = "home",
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable("home") { HomeScreen() }
+            composable("search") { SearchScreen() }
+            composable("library") { LibraryScreen() }
+            composable("settings") {
+                IntegrationsScreen(onOpenTmdb = { navController.navigate("tmdb_settings") })
+            }
+            composable("tmdb_settings") { TmdbSettingsScreen() }
+        }
+    }
+}
