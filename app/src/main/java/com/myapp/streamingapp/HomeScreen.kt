@@ -51,13 +51,7 @@ private val SeriesAccent = Color(0xFF0EA5E9)
 private val AnimeAccent = Color(0xFFF472B6)
 private val YearAccent = Color(0xFF818CF8)
 
-private fun sectionAccent(title: String): Color = when {
-    title.contains("ANIME", ignoreCase = true) -> AnimeAccent
-    title.contains("SERIES", ignoreCase = true) || title.contains("TV", ignoreCase = true) -> SeriesAccent
-    title.contains("YEAR", ignoreCase = true) -> YearAccent
-    title.contains("MOVIE", ignoreCase = true) -> MovieAccent
-    else -> Color(0xFFF4F4F5)
-}
+private fun sectionAccent(title: String): Color = SmflixThemeState.accent
 
 private data class HomeGenre(val title: String, val id: Int, val isTv: Boolean = false)
 
