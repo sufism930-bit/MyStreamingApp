@@ -22,6 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +41,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
 import kotlinx.coroutines.launch
+
+object SmflixThemeState {
+    var accent by mutableStateOf(Color(0xFFF4F4F5))
+    fun reset() { accent = Color(0xFFF4F4F5) }
+}
 
 private val SmflixColors = darkColorScheme(
     primary = Color(0xFFE50914), onPrimary = Color.White,
@@ -101,7 +109,7 @@ fun AppRoot() {
                                 onClick = { navController.navigate(item.route) {
                                     popUpTo(navController.graph.startDestinationId); launchSingleTop = true
                                 } },
-                                color = if (selected) Color.White else Color.Transparent,
+                                color = if (selected) SmflixThemeState.accent else Color.Transparent,
                                 contentColor = if (selected) Color(0xFF09090B) else Color(0xFFA1A1AA),
                                 shape = RoundedCornerShape(50)
                             ) {
