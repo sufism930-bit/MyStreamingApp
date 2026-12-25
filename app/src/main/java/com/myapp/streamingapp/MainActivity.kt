@@ -56,7 +56,7 @@ private val SmflixColors = darkColorScheme(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = SmflixColors) { AppRoot() } }
+        setContent { MaterialTheme(colorScheme = SmflixColors.copy(primary = SmflixThemeState.accent)) { AppRoot() } }
         lifecycleScope.launch {
             SmflixUiPreferences.refreshRate(this@MainActivity).collectLatest { preference ->
                 val requested = when (preference) { "60 Hz" -> 60f; "120 Hz" -> 120f; else -> 0f }
@@ -108,7 +108,7 @@ fun AppRoot() {
             val entry by navController.currentBackStackEntryAsState()
             Box(Modifier.fillMaxWidth().background(Color.Transparent).padding(bottom = 12.dp, top = 5.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Surface(
-                    color = Color(0xE6141418),
+                    color = Color(0xD0141418),
                     shape = RoundedCornerShape(50),
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
                     shadowElevation = 16.dp
