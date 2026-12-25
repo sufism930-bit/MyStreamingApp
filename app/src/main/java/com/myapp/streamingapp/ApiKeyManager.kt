@@ -56,16 +56,16 @@ object ApiKeyManager {
     suspend fun addToWatchlist(context: Context, profileId: String, movie: Movie) {
         context.dataStore.edit { prefs ->
             val current = parseWatchlist(prefs[watchlistKey(profileId)])
-            if (current.none { it.id == movie.id }) {
+            if (current.none { it.id == movie.id && (it.media_type ?: "movie") == (movie.media_type ?: "movie") }) {
                 prefs[watchlistKey(profileId)] = gson.toJson(listOf(movie) + current)
             }
         }
     }
 
-    suspend fun removeFromWatchlist(context: Context, profileId: String, movieId: Int) {
+    suspend fun removeFromWatchlist(context: Context, profileId: String, movieId: Int, mediaType: String = "movie") {
         context.dataStore.edit { prefs ->
             val current = parseWatchlist(prefs[watchlistKey(profileId)])
-            prefs[watchlistKey(profileId)] = gson.toJson(current.filterNot { it.id == movieId })
+            prefs[watchlistKey(profileId)] = gson.toJson(current.filterNot { it.id == movieId && (it.media_type ?: "movie") == mediaType })
         }
     }
 
