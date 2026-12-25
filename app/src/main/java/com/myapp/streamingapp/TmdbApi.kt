@@ -79,6 +79,23 @@ interface TmdbApiService {
     suspend fun getTvReleases(@Query("api_key") apiKey: String, @Query("first_air_date.gte") from: String, @Query("first_air_date.lte") to: String, @Query("sort_by") sortBy: String = "popularity.desc"): MovieResponse
 
     @GET("discover/movie")
+    suspend fun getMovieReleases(
+        @Query("api_key") apiKey: String,
+        @Query("primary_release_date.gte") from: String,
+        @Query("primary_release_date.lte") to: String,
+        @Query("sort_by") sortBy: String = "popularity.desc",
+        @Query("include_adult") includeAdult: Boolean = false
+    ): MovieResponse
+
+    @GET("discover/tv")
+    suspend fun getTvReleases(
+        @Query("api_key") apiKey: String,
+        @Query("first_air_date.gte") from: String,
+        @Query("first_air_date.lte") to: String,
+        @Query("sort_by") sortBy: String = "popularity.desc"
+    ): MovieResponse
+
+    @GET("discover/movie")
     suspend fun discoverMovies(
         @Query("api_key") apiKey: String,
         @Query("with_genres") genreId: Int,
@@ -243,6 +260,21 @@ object TvMazeApi {
         val response = service.graphql(AniListRequest(query, variables))
         return response.data?.Page?.media.orEmpty().map { it.asMovie() }
     }
+    suspend fun browseAnime(
+        sort: String,
+        year: Int? = null,
+        status: String? = null,
+        format: String? = null
+    ): List<Movie> {
+        val query = "query ($" + "year: Int, $" + "status: MediaStatus, $" + "format: MediaFormat) { Page(page: 1, perPage: 20) { media(type: ANIME, seasonYear: $" + "year, status: $" + "status, format: $" + "format, sort: [" + sort + "]) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } format status } } }"
+        val variables = mutableMapOf<String, Any>()
+        if (year != null) variables["year"] = year
+        if (status != null) variables["status"] = status
+        if (format != null) variables["format"] = format
+        val response = service.graphql(AniListRequest(query, variables))
+        return response.data?.Page?.media.orEmpty().map { it.asMovie() }
+    }
+
     suspend fun getAnimeDetails(id: Int): MovieDetails {
         val query = "query (\$id: Int) { Media(id: \$id, type: ANIME) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } genres status format } }"
         val response = service.graphql(AniListRequest(query, mapOf("id" to id)))
