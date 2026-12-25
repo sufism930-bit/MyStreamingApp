@@ -183,13 +183,15 @@ object AniListApi {
         sort: String,
         year: Int? = null,
         status: String? = null,
-        format: String? = null
+        format: String? = null,
+        genre: String? = null
     ): List<Movie> {
-        val query = "query (\$year: Int, \$status: MediaStatus, \$format: MediaFormat) { Page(page: 1, perPage: 20) { media(type: ANIME, seasonYear: \$year, status: \$status, format: \$format, sort: [" + sort + "]) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } format status } } }"
+        val query = "query (\$year: Int, \$status: MediaStatus, \$format: MediaFormat, \$genre: String) { Page(page: 1, perPage: 30) { media(type: ANIME, seasonYear: \$year, status: \$status, format: \$format, genre_in: [\$genre], sort: [" + sort + "]) { id title { romaji english native } coverImage { large extraLarge } bannerImage description averageScore startDate { year } format status } } }"
         val variables = mutableMapOf<String, Any>()
         if (year != null) variables["year"] = year
         if (status != null) variables["status"] = status
         if (format != null) variables["format"] = format
+        if (genre != null) variables["genre"] = genre
         val response = service.graphql(AniListRequest(query, variables))
         return response.data?.Page?.media.orEmpty().map { it.asMovie() }
     }
