@@ -1,6 +1,8 @@
 package com.myapp.streamingapp
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -75,6 +77,7 @@ private fun tmdbImage(path: String?, size: String = "w500"): String? =
 fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String) -> Unit = { _, _ -> }) {
     val activeAccent = SmflixThemeState.accent
     val context = LocalContext.current
+    val animationMode by SmflixUiPreferences.animationMode(context).collectAsState(initial = "On")
     val apiKey by ApiKeyManager.getTmdbKey(context).collectAsState(initial = "")
     val activeProfileId by ApiKeyManager.getActiveProfileId(context).collectAsState(initial = "default-profile")
     val watchlist by ApiKeyManager.getWatchlist(context, activeProfileId).collectAsState(initial = emptyList())
@@ -214,10 +217,10 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
     val featuredItems = (newMovies.take(4) + newSeries.take(4) + trendingMovies.take(4) + trendingTv.take(4)).distinctBy { "${it.contentType}-${it.id}" }
     val safeFeaturedIndex = if (featuredItems.isEmpty()) 0 else featuredIndex.coerceIn(0, featuredItems.lastIndex)
 
-    LaunchedEffect(featuredItems.size) {
-        if (featuredItems.size > 1) {
+    LaunchedEffect(featuredItems.size, animationMode) {
+        if (featuredItems.size > 1 && animationMode != "Off") {
             while (true) {
-                delay(6500L)
+                delay(if (animationMode == "Reduced") 10000L else 6500L)
                 featuredIndex = (featuredIndex + 1) % featuredItems.size
             }
         }
@@ -248,7 +251,9 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                     AnimatedContent(
                         targetState = safeFeaturedIndex,
                         transitionSpec = {
-                            (fadeIn(tween(480)) + scaleIn(initialScale = 0.985f, animationSpec = tween(480))) togetherWith fadeOut(tween(360))
+                            if (animationMode == "Off") EnterTransition.None togetherWith ExitTransition.None
+                            else if (animationMode == "Reduced") fadeIn(tween(250)) togetherWith fadeOut(tween(250))
+                            else (fadeIn(tween(480)) + scaleIn(initialScale = 0.985f, animationSpec = tween(480))) togetherWith fadeOut(tween(360))
                         },
                         label = "SMflix spotlight"
                     ) { currentIndex ->
