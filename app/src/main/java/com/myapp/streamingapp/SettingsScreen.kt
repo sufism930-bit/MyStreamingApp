@@ -35,6 +35,7 @@ fun SettingsScreen(
     val refreshRate by SmflixUiPreferences.refreshRate(context).collectAsState(initial = "Auto")
     val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val animationMode by SmflixUiPreferences.animationMode(context).collectAsState(initial = "On")
+    val logoVariant by SmflixUiPreferences.logoVariant(context).collectAsState(initial = "violet")
     var query by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf("Appearance & Personalization") }
     var accent by remember { mutableStateOf("Purple") }
@@ -104,6 +105,7 @@ fun SettingsScreen(
 
         val sections = listOf(
             "Appearance & Personalization" to "🎨",
+            "Logo & Branding" to "✦",
             "Playback Settings" to "▶",
             "Downloads & Storage" to "⬇",
             "Privacy & Security" to "🛡",
@@ -160,6 +162,11 @@ fun SettingsScreen(
                                 PersistentChoice("Haptic Intensity", hapticIntensity, listOf("Off", "Light", "Strong")) { scope.launch { SmflixUiPreferences.setHapticIntensity(context, it) } }
                                 DemoNote("Refresh rate is a request to Android; the display and system decide which supported mode can be used.")
                                 DemoAction("Reset Appearance", "Restore default theme and colors") { accent = "Purple"; SmflixThemeState.reset() }
+                            }
+                            "Logo & Branding" -> {
+                                SmflixLogoPicker(selectedId = logoVariant) { selected ->
+                                    scope.launch { SmflixUiPreferences.setLogoVariant(context, selected) }
+                                }
                             }
                             "Playback Settings" -> {
                                 DemoChoice("Default Video Quality", "Auto", listOf("Auto", "480p", "720p", "1080p", "4K"))
@@ -230,6 +237,7 @@ fun SettingsScreen(
 
 private fun sectionSubtitle(name: String): String = when (name) {
     "Appearance & Personalization" -> "Themes, colors and language"
+    "Logo & Branding" -> "Choose your SMflix identity"
     "Playback Settings" -> "Quality, audio and subtitles"
     "Downloads & Storage" -> "Offline content and storage"
     "Privacy & Security" -> "Protect your profile and data"
