@@ -50,6 +50,32 @@ object ApiKeyManager {
     fun getActiveProfileId(context: Context): Flow<String> =
         context.dataStore.data.map { it[ACTIVE_PROFILE_ID] ?: "default-profile" }
 
+    fun getWatchlist(context: Context, profileId: String): Flow<List<Movie>> =
+        context.dataStore.data.map { prefs -> parseWatchlist(prefs[watchlistKey(profileId)]) }
+
+    suspend fun addToWatchlist(context: Context, profileId: String, movie: Movie) {
+        context.dataStore.edit { prefs ->
+            val current = parseWatchlist(prefs[watchlistKey(profileId)])
+            if (current.none { it.id == movie.id }) {
+                prefs[watchlistKey(profileId)] = gson.toJson(listOf(movie) + current)
+            }
+        }
+    }
+
+    suspend fun removeFromWatchlist(context: Context, profileId: String, movieId: Int) {
+        context.dataStore.edit { prefs ->
+            val current = parseWatchlist(prefs[watchlistKey(profileId)])
+            prefs[watchlistKey(profileId)] = gson.toJson(current.filterNot { it.id == movieId })
+        }
+    }
+
+    private fun watchlistKey(profileId: String) = stringPreferencesKey("watchlist_$profileId")
+
+    private fun parseWatchlist(json: String?): List<Movie> = if (json.isNullOrBlank()) emptyList() else runCatching {
+        val type = object : TypeToken<List<Movie>>() {}.type
+        gson.fromJson<List<Movie>>(json, type).orEmpty()
+    }.getOrDefault(emptyList())
+
     suspend fun saveProfileSetup(context: Context, language: String, name: String, avatar: String) {
         val initial = SmflixProfile(id = "default-profile", name = name, avatar = avatar)
         context.dataStore.edit {
