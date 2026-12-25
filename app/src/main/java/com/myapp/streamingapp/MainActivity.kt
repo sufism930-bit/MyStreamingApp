@@ -56,18 +56,13 @@ data class NavItem(
     val icon: androidx.compose.ui.graphics.vector.ImageVector
 )
 
-private val navItems = listOf(
-    NavItem("home", "Home", Icons.Filled.Home),
-    NavItem("search", "Search", Icons.Filled.Search),
-    NavItem("library", "Library", Icons.Filled.List),
-    NavItem("settings", "Settings", Icons.Filled.Settings)
-)
-
 @Composable
 fun AppRoot() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val onboardingComplete by ApiKeyManager.hasCompletedOnboarding(context).collectAsState(initial = false)
+    val profileSetupComplete by ApiKeyManager.hasCompletedProfileSetup(context).collectAsState(initial = false)
+    val language by ApiKeyManager.getAppLanguage(context).collectAsState(initial = "English")
 
     if (!onboardingComplete) {
         WelcomeScreen(
@@ -78,7 +73,35 @@ fun AppRoot() {
         return
     }
 
+    if (!profileSetupComplete) {
+        ProfileSetupScreen(
+            onSave = { selectedLanguage, profileName, avatar ->
+                scope.launch {
+                    ApiKeyManager.saveProfileSetup(
+                        context, selectedLanguage, profileName, avatar
+                    )
+                }
+            }
+        )
+        return
+    }
+
     val navController: NavHostController = rememberNavController()
+    val navItems = if (language == "Hindi") {
+        listOf(
+            NavItem("home", "होम", Icons.Filled.Home),
+            NavItem("search", "खोजें", Icons.Filled.Search),
+            NavItem("library", "लाइब्रेरी", Icons.Filled.List),
+            NavItem("settings", "सेटिंग्स", Icons.Filled.Settings)
+        )
+    } else {
+        listOf(
+            NavItem("home", "Home", Icons.Filled.Home),
+            NavItem("search", "Search", Icons.Filled.Search),
+            NavItem("library", "Library", Icons.Filled.List),
+            NavItem("settings", "Settings", Icons.Filled.Settings)
+        )
+    }
 
     Scaffold(
         containerColor = Color(0xFF090A0F),
