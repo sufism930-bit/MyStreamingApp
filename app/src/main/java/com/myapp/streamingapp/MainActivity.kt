@@ -103,21 +103,22 @@ fun AppRoot() {
         NavHost(navController, startDestination = "home", modifier = Modifier.padding(padding)) {
             composable("home") { HomeScreen(
                 onOpenTmdbSettings = { navController.navigate("tmdb_settings") },
-                onOpenMovie = { navController.navigate("details/$it") }
+                onOpenMovie = { navController.navigate("details/movie/$it") }
             ) }
-            composable("search") { SearchScreen(onOpenMovie = { navController.navigate("details/$it") }) }
+            composable("search") { SearchScreen(onOpenMovie = { id, type -> navController.navigate("details/$type/$id") }) }
             composable("library") { LibraryScreen(
-                onOpenMovie = { navController.navigate("details/$it") },
+                onOpenMovie = { id, type -> navController.navigate("details/$type/$id") },
                 onBrowse = { navController.navigate("search") }
             ) }
             composable(
-                route = "details/{movieId}",
-                arguments = listOf(navArgument("movieId") { type = NavType.IntType })
+                route = "details/{mediaType}/{movieId}",
+                arguments = listOf(navArgument("mediaType") { type = NavType.StringType }, navArgument("movieId") { type = NavType.IntType })
             ) { entry ->
                 MovieDetailsScreen(
                     movieId = entry.arguments?.getInt("movieId") ?: 0,
+                    mediaType = entry.arguments?.getString("mediaType") ?: "movie",
                     onBack = { navController.popBackStack() },
-                    onOpenMovie = { navController.navigate("details/$it") }
+                    onOpenMovie = { id, type -> navController.navigate("details/$type/$id") }
                 )
             }
             composable("settings") {
