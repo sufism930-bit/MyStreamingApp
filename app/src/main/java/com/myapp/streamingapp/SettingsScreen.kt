@@ -147,7 +147,7 @@ fun SettingsScreen(
                                         Surface(
                                             color = c, shape = RoundedCornerShape(10.dp),
                                             border = BorderStroke(if (accent == colorName) 2.dp else 0.dp, Color.White),
-                                            modifier = Modifier.size(34.dp).clickable { accent = colorName }
+                                            modifier = Modifier.size(34.dp).clickable { accent = colorName; SmflixThemeState.accent = c }
                                         ) { Box(contentAlignment = Alignment.Center) { if (accent == colorName) Text("✓", color = Color.White, fontWeight = FontWeight.Bold) } }
                                     }
                                 }
@@ -159,7 +159,7 @@ fun SettingsScreen(
                                 PersistentChoice("Display Refresh Rate", refreshRate, listOf("Auto", "60 Hz", "120 Hz")) { scope.launch { SmflixUiPreferences.setRefreshRate(context, it) } }
                                 PersistentChoice("Haptic Intensity", hapticIntensity, listOf("Off", "Light", "Strong")) { scope.launch { SmflixUiPreferences.setHapticIntensity(context, it) } }
                                 DemoNote("Refresh rate is a request to Android; the display and system decide which supported mode can be used.")
-                                DemoAction("Reset Appearance", "Restore default theme and colors") { accent = "Purple" }
+                                DemoAction("Reset Appearance", "Restore default theme and colors") { accent = "Purple"; SmflixThemeState.reset() }
                             }
                             "Playback Settings" -> {
                                 DemoChoice("Default Video Quality", "Auto", listOf("Auto", "480p", "720p", "1080p", "4K"))
