@@ -1492,6 +1492,7 @@
       function hexToBytes(hex){var out=new Uint8Array(hex.length/2);for(var i=0;i<out.length;i++)out[i]=parseInt(hex.slice(i*2,i*2+2),16);return out;}
       async function createPinVerifier(pin){if(!window.crypto||!window.crypto.subtle||!window.crypto.getRandomValues)throw new Error("Secure PIN storage unavailable");var salt=window.crypto.getRandomValues(new Uint8Array(16));var key=await window.crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);var bits=await window.crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:210000,hash:"SHA-256"},key,256);return{salt:bytesToHex(salt),hash:bytesToHex(bits)};}
       async function verifyPin(pin,saltHex,expectedHex){if(!window.crypto||!window.crypto.subtle)throw new Error("Secure PIN verification unavailable");var key=await window.crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);var bits=await window.crypto.subtle.deriveBits({name:"PBKDF2",salt:hexToBytes(saltHex),iterations:210000,hash:"SHA-256"},key,256);var actual=bytesToHex(bits);if(actual.length!==expectedHex.length)return false;var diff=0;for(var i=0;i<actual.length;i++)diff|=actual.charCodeAt(i)^expectedHex.charCodeAt(i);return diff===0;}
+      async function migrateLegacyPin(){if(!prefs.appLockPin||prefs.appLockPinHash)return;try{var verifier=await createPinVerifier(String(prefs.appLockPin));prefs.appLockPinHash=verifier.hash;prefs.appLockPinSalt=verifier.salt;prefs.appLockPin="";savePrefs();}catch(e){showToast("Could not migrate legacy PIN. Reconfigure it in Privacy & Security.");}}
 
       function showToast(msg) {
         var el = document.getElementById("toast");
@@ -2281,7 +2282,7 @@
                 '<button type="button" class="btn-accent" id="addAddonBtn" style="height:34px;">+ Add</button>' +
               '</div>' +
               prefs.addons.map(function (u, i) {
-                return '<div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px;"><span>' + u + '</span><button type="button" class="seg-btn" data-del-addon="' + i + '">Remove</button></div>';
+                return '<div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px;"><span>' + escapeHTML(u) + '</span><button type="button" class="seg-btn" data-del-addon="' + i + '">Remove</button></div>';
               }).join("") +
             '</div>';
         } else if (currentSettingsCat === "notifications") {
