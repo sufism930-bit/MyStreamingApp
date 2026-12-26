@@ -13,6 +13,7 @@ object SmflixUiPreferences {
     private val refreshRateKey = stringPreferencesKey("ui_refresh_rate")
     private val hapticIntensityKey = stringPreferencesKey("ui_haptic_intensity")
     private val animationModeKey = stringPreferencesKey("ui_animation_mode")
+    private val logoVariantKey = stringPreferencesKey("ui_logo_variant")
 
     fun refreshRate(context: Context): Flow<String> =
         context.dataStore.data.map { it[refreshRateKey] ?: "Auto" }
@@ -33,6 +34,13 @@ object SmflixUiPreferences {
 
     suspend fun setAnimationMode(context: Context, value: String) {
         context.dataStore.edit { it[animationModeKey] = value }
+    }
+
+    fun logoVariant(context: Context): Flow<String> =
+        context.dataStore.data.map { it[logoVariantKey] ?: "violet" }
+
+    suspend fun setLogoVariant(context: Context, value: String) {
+        context.dataStore.edit { it[logoVariantKey] = value }
     }
 }
 
