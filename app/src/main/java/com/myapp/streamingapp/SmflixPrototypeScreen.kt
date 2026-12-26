@@ -60,11 +60,11 @@ fun SmflixPrototypeScreen(modifier: Modifier = Modifier) {
         }
     )
 
-    DisposableEffect(webView) {
+    val activeWebView = webView
+    DisposableEffect(activeWebView) {
         onDispose {
-            webView?.stopLoading()
-            webView?.destroy()
-            webView = null
+            activeWebView?.stopLoading()
+            activeWebView?.destroy()
         }
     }
 }
