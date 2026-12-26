@@ -55,7 +55,10 @@
       color: var(--text);
       font-family: var(--font-sans);
       overflow-x: hidden;
-      overscroll-behavior-y: none;
+      overscroll-behavior-y: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
       transition: background-color 0.6s var(--ease-out);
     }
 
@@ -67,6 +70,19 @@
     body {
       background-color: var(--bg);
       background-image: linear-gradient(var(--bg), var(--bg));
+      min-height: 100dvh;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    .app-shell {
+      min-height: 100dvh;
+      touch-action: pan-y;
+    }
+
+    /* Keep vertical page scrolling available across all app surfaces. */
+    .view, .view.active, #viewHome, #viewWatchlist, #viewSettings {
+      touch-action: pan-y;
     }
 
     #viewWatchlist {
@@ -215,6 +231,7 @@
     }
 
     .profile-pill {
+      position: relative;
       display: inline-flex;
       align-items: center;
       padding: 3px;
@@ -222,9 +239,29 @@
       background: rgba(0, 0, 0, 0.35);
       border: 1px solid var(--glass-border);
       gap: 2px;
+      isolation: isolate;
+      touch-action: pan-y;
+    }
+
+    .profile-pill::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: var(--profile-indicator-width, 74px);
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 4px 14px var(--accent-glow);
+      transform: translateX(var(--profile-indicator-x, 0px));
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), width 420ms cubic-bezier(0.22, 1, 0.36, 1), background-color 360ms var(--ease-out);
+      pointer-events: none;
     }
 
     .profile-btn {
+      position: relative;
+      z-index: 1;
       border: none;
       background: transparent;
       color: var(--muted);
@@ -238,9 +275,9 @@
     }
 
     .profile-btn.active {
-      background: var(--accent);
+      background: transparent;
       color: #09090b;
-      box-shadow: 0 4px 14px var(--accent-glow);
+      box-shadow: none;
     }
 
     .search-trigger {
@@ -1630,6 +1667,16 @@
         setRootAccent(active ? active.accent : fallback);
       }
 
+      function updateProfileIndicator() {
+        var pill = document.querySelector(".profile-pill");
+        var active = pill && pill.querySelector(".profile-btn.active");
+        if (!pill || !active) return;
+        var pillRect = pill.getBoundingClientRect();
+        var activeRect = active.getBoundingClientRect();
+        pill.style.setProperty("--profile-indicator-x", (activeRect.left - pillRect.left) + "px");
+        pill.style.setProperty("--profile-indicator-width", activeRect.width + "px");
+      }
+
       function applyProfile(profileName, notify) {
         prefs.profile = profileName === "anime" ? "anime" : "cinema";
         savePrefs();
@@ -1643,6 +1690,7 @@
         document.querySelectorAll("[data-switch-profile]").forEach(function (btn) {
           btn.classList.toggle("active", btn.dataset.switchProfile === prefs.profile);
         });
+        requestAnimationFrame(updateProfileIndicator);
 
         cfIndex = 0;
         syncThemeToCurrentSlide();
@@ -2761,6 +2809,19 @@
         if (e.target === e.currentTarget) closeInlineModal();
       });
 
+      // Native Android Back button: close overlays first, then return to Home.
+      window.smflixHandleBack = function () {
+        var inline = document.getElementById("inlineModalBackdrop");
+        var detail = document.getElementById("detailModalBackdrop");
+        var drawer = document.getElementById("drawerBackdrop");
+        if (inline && inline.classList.contains("open")) { closeInlineModal(); return true; }
+        if (detail && detail.classList.contains("open")) { closeDetailModal(); return true; }
+        if (drawer && drawer.classList.contains("open")) { closeDrawer(); return true; }
+        var activeView = document.querySelector(".view.active");
+        if (activeView && activeView.id !== "viewHome") { switchView("home"); return true; }
+        return false;
+      };
+
       document.addEventListener("keydown", function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
           e.preventDefault();
@@ -2780,7 +2841,11 @@
       /* ==================== INITIAL BOOT ==================== */
       document.body.classList.add("home-view");
       requestAnimationFrame(updateNavIndicator);
-      window.addEventListener("resize", updateNavIndicator, { passive: true });
+      requestAnimationFrame(updateProfileIndicator);
+      window.addEventListener("resize", function () {
+        updateNavIndicator();
+        updateProfileIndicator();
+      }, { passive: true });
       loadNativeSecrets();
       migrateLegacyPin().finally(function(){ applyProfile(prefs.profile || "cinema", false); });
     });

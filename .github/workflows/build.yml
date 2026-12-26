@@ -94,6 +94,11 @@ jobs:
           SMFLIX_KEY_PASSWORD: ${{ secrets.SMFLIX_KEY_PASSWORD }}
         run: ./gradlew assembleRelease
 
+      - name: Rename APK with app name and version
+        if: github.event_name != 'pull_request'
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/SMflix-v${SMFLIX_VERSION_NAME}.apk"
+
       - name: Publish direct APK download
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
@@ -102,4 +107,4 @@ jobs:
           name: SMflix ${{ env.SMFLIX_VERSION_NAME }}
           generate_release_notes: true
           make_latest: true
-          files: app/build/outputs/apk/release/app-release.apk
+          files: app/build/outputs/apk/release/SMflix-v${{ env.SMFLIX_VERSION_NAME }}.apk
