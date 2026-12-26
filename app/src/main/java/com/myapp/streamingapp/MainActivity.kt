@@ -33,7 +33,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.focus.focusable
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -71,25 +71,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        Surface(
-            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(top = 10.dp, end = 12.dp),
-            color = Color(0xCC171319), shape = RoundedCornerShape(50),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = .18f)),
-            onClick = { catalogOpen = true }
-        ) {
-            Row(Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Filled.Search, contentDescription = "Open catalog")
-                Text("Catalog", color = Color.White, fontSize = 11.sp)
-            }
-        }
-        if (catalogOpen) {
-            CatalogDrawer(
-                onDismiss = { catalogOpen = false },
-                onSelect = { catalogOpen = false; navController.navigate("search") }
-            )
-        }
-        }
-    }
 }
 
 data class NavItem(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
