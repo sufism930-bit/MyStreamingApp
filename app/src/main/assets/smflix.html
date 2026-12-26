@@ -48,11 +48,37 @@
       margin: 0;
       padding: 0;
       min-height: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
       font-family: var(--font-sans);
       overflow-x: hidden;
+      overscroll-behavior-y: none;
       transition: background-color 0.6s var(--ease-out);
+    }
+
+    html {
+      background-color: #050507;
+      scrollbar-gutter: stable;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: linear-gradient(var(--bg), var(--bg));
+    }
+
+    #viewWatchlist {
+      min-height: calc(100vh - 150px);
+      min-height: calc(100dvh - 150px);
+      padding-bottom: max(120px, calc(120px + env(safe-area-inset-bottom)));
+      background: transparent;
+    }
+
+    #watchlistContent {
+      min-height: 1px;
+      padding-bottom: 12px;
+      background: transparent;
     }
 
     body.reduce-motion * {
@@ -679,7 +705,7 @@
     .bottom-nav {
       position: fixed;
       left: 50%;
-      bottom: 18px;
+      bottom: max(18px, env(safe-area-inset-bottom));
       transform: translate3d(-50%, 0, 0);
       z-index: 65;
       display: flex;
@@ -692,9 +718,34 @@
       box-shadow: inset 0 1px 0 var(--glass-highlight), 0 18px 42px rgba(0, 0, 0, 0.65);
       -webkit-backdrop-filter: blur(26px) saturate(180%);
       backdrop-filter: blur(26px) saturate(180%);
+      isolation: isolate;
+    }
+
+    /* One continuous glass highlight glides between nearby navigation tabs. */
+    .bottom-nav::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 6px;
+      left: 6px;
+      width: var(--nav-indicator-width, 76px);
+      height: calc(100% - 12px);
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 6px 18px var(--accent-glow);
+      transform: translate3d(var(--nav-indicator-x, 0px), 0, 0);
+      transition:
+        transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 420ms var(--ease-out),
+        box-shadow 420ms var(--ease-out);
+      will-change: transform, width;
+      pointer-events: none;
     }
 
     .nav-btn {
+      position: relative;
+      z-index: 1;
       border: none;
       background: transparent;
       color: var(--muted);
@@ -704,19 +755,14 @@
       border-radius: 999px;
       cursor: pointer;
       transform: translate3d(0, 0, 0) scale(1);
-      transition:
-        background-color 360ms var(--ease-out),
-        color 360ms var(--ease-out),
-        box-shadow 420ms var(--ease-out),
-        transform 360ms var(--ease-spring);
+      transition: color 360ms var(--ease-out), transform 360ms var(--ease-spring);
       -webkit-tap-highlight-color: transparent;
     }
 
     .nav-btn.active {
-      background: var(--accent);
+      background: transparent;
       color: #09090b;
-      box-shadow: 0 6px 18px var(--accent-glow);
-      transform: translate3d(0, -1px, 0) scale(1.025);
+      transform: translate3d(0, -1px, 0) scale(1.015);
     }
 
     .nav-btn:active {
@@ -2570,9 +2616,18 @@
       }
 
       /* ==================== NAVIGATION & GLOBAL EVENTS ==================== */
+      function updateNavIndicator() {
+        var nav = document.querySelector(".bottom-nav");
+        var active = nav && nav.querySelector(".nav-btn.active");
+        if (!nav || !active) return;
+        nav.style.setProperty("--nav-indicator-x", active.offsetLeft + "px");
+        nav.style.setProperty("--nav-indicator-width", active.offsetWidth + "px");
+      }
+
       function switchView(viewName) {
         document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
         document.querySelectorAll(".nav-btn").forEach(function (b) { b.classList.toggle("active", b.dataset.nav === viewName); });
+        requestAnimationFrame(updateNavIndicator);
 
         if (viewName === "watchlist") {
           document.getElementById("viewWatchlist").classList.add("active");
@@ -2663,6 +2718,8 @@
       });
 
       /* ==================== INITIAL BOOT ==================== */
+      requestAnimationFrame(updateNavIndicator);
+      window.addEventListener("resize", updateNavIndicator, { passive: true });
       migrateLegacyPin().finally(function(){ applyProfile(prefs.profile || "cinema", false); });
     });
   </script>
