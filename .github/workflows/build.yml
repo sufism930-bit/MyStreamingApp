@@ -26,11 +26,11 @@ jobs:
           import re
           from pathlib import Path
           html = Path("app/src/main/assets/smflix.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.IGNORECASE | re.DOTALL)
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.IGNORECASE | re.DOTALL)
           inline_scripts = [script for script in scripts if script.strip()]
           if not inline_scripts:
               raise SystemExit("No inline SMflix JavaScript found")
-          Path("/tmp/smflix-inline.js").write_text("\\n;\\n".join(inline_scripts), encoding="utf-8")
+          Path("/tmp/smflix-inline.js").write_text("\n;\n".join(inline_scripts), encoding="utf-8")
           PY
           node --check /tmp/smflix-inline.js
 
