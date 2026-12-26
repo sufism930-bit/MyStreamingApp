@@ -1324,6 +1324,135 @@
         return "rgba(" + c.r + ", " + c.g + ", " + c.b + ", " + alpha + ")";
       }
 
+      /* ==================== LIVE CATALOG PROVIDERS ==================== */
+      var REMOTE_CATALOG = [];
+      var CATALOG_CACHE_TTL = 6 * 60 * 60 * 1000;
+      var TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500/";
+      var TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/w780/";
+
+      function safeImagePath(path) {
+        return typeof path === "string" && /^\/[A-Za-z0-9._-]+$/.test(path)
+          ? path : "";
+      }
+
+      function normalizeTmdbItem(raw, mediaType) {
+        var imagePath = safeImagePath(raw.poster_path);
+        var backdropPath = safeImagePath(raw.backdrop_path);
+        var title = raw.title || raw.name || raw.original_title || raw.original_name || "";
+        if (!title) return null;
+        var date = raw.release_date || raw.first_air_date || "";
+        var rating = Number(raw.vote_average);
+        return {
+          id: "tmdb-" + mediaType + "-" + raw.id,
+          profile: "cinema",
+          type: mediaType === "movie" ? "Movie" : "Series",
+          title: title,
+          year: date ? date.slice(0, 4) : "—",
+          rating: isFinite(rating) ? rating.toFixed(1) : "—",
+          accent: mediaType === "movie" ? "#ff6b2b" : "#dc2626",
+          grad: "linear-gradient(155deg,#252535,#08080d)",
+          desc: raw.overview || "No synopsis available.",
+          universe: "",
+          genre: "",
+          poster: imagePath ? TMDB_IMAGE_BASE + imagePath.slice(1) : "",
+          backdrop: backdropPath ? TMDB_BACKDROP_BASE + backdropPath.slice(1) : "",
+          source: "tmdb"
+        };
+      }
+
+      function fetchTmdbPopular(mediaType) {
+        if (!prefs.tmdbKey) return Promise.resolve([]);
+        var endpoint = mediaType === "movie" ? "movie/popular" : "tv/popular";
+        var url = "https://api.themoviedb.org/3/" + endpoint +
+          "?api_key=" + encodeURIComponent(prefs.tmdbKey) +
+          "&language=en-US&page=1&region=IN";
+        return fetch(url).then(function (response) {
+          if (!response.ok) throw new Error("TMDB " + response.status);
+          return response.json();
+        }).then(function (data) {
+          return (data.results || []).map(function (item) {
+            return normalizeTmdbItem(item, mediaType);
+          }).filter(Boolean);
+        });
+      }
+
+      function fetchAniListTrending() {
+        if (!prefs.anilistEnabled) return Promise.resolve([]);
+        var query = "query { Page(page: 1, perPage: 30) { media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { id title { english romaji native } coverImage { extraLarge large } bannerImage averageScore seasonYear startDate { year } format description(asHtml: false) genres } } }";
+        return fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ query: query })
+        }).then(function (response) {
+          if (!response.ok) throw new Error("AniList " + response.status);
+          return response.json();
+        }).then(function (data) {
+          var media = data && data.data && data.data.Page ? data.data.Page.media : [];
+          return media.map(function (raw) {
+            var image = raw.coverImage && (raw.coverImage.extraLarge || raw.coverImage.large);
+            if (!image || !/^https:\/\//i.test(image)) return null;
+            var title = raw.title && (raw.title.english || raw.title.romaji || raw.title.native);
+            if (!title) return null;
+            return {
+              id: "anilist-" + raw.id,
+              profile: "anime",
+              type: "Anime",
+              format: raw.format || "TV",
+              title: title,
+              year: String(raw.seasonYear || (raw.startDate && raw.startDate.year) || "—"),
+              rating: raw.averageScore ? (raw.averageScore / 10).toFixed(1) : "—",
+              accent: "#f2a7b8",
+              grad: "linear-gradient(155deg,#33203a,#09080e)",
+              desc: String(raw.description || "No synopsis available.").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").slice(0, 600),
+              universe: "",
+              genre: Array.isArray(raw.genres) ? raw.genres[0] || "" : "",
+              poster: image,
+              backdrop: raw.bannerImage && /^https:\/\//i.test(raw.bannerImage) ? raw.bannerImage : image,
+              source: "anilist"
+            };
+          }).filter(Boolean);
+        });
+      }
+
+      function getAllCatalogItems() {
+        var remoteCinema = REMOTE_CATALOG.some(function (item) { return item.profile === "cinema"; });
+        var remoteAnime = REMOTE_CATALOG.some(function (item) { return item.profile === "anime"; });
+        return CATALOG.filter(function (item) {
+          return item.profile === "cinema" ? !remoteCinema : !remoteAnime;
+        }).concat(REMOTE_CATALOG);
+      }
+
+      function loadLiveCatalog(silent) {
+        var cached = safeReadLS(LS_CACHE, null);
+        if (cached && cached.savedAt && Date.now() - cached.savedAt < CATALOG_CACHE_TTL &&
+            Array.isArray(cached.items) && !silent) {
+          REMOTE_CATALOG = cached.items;
+        }
+        var tasks = [
+          fetchTmdbPopular("movie").catch(function () { return []; }),
+          fetchTmdbPopular("tv").catch(function () { return []; }),
+          fetchAniListTrending().catch(function () { return []; })
+        ];
+        return Promise.all(tasks).then(function (results) {
+          var fresh = results[0].concat(results[1], results[2]);
+          if (fresh.length) {
+            REMOTE_CATALOG = fresh;
+            safeWriteLS(LS_CACHE, { savedAt: Date.now(), items: fresh });
+            renderHome();
+            renderWatchlist();
+            var drawer = document.getElementById("drawerPanel");
+            if (drawer && drawer.classList.contains("open")) {
+              renderDrawerResults(document.getElementById("drawerSearchInput").value);
+            }
+          }
+          return {
+            count: fresh.length,
+            tmdb: results[0].length + results[1].length,
+            anime: results[2].length
+          };
+        });
+      }
+
       /* ==================== CATALOG DATA ==================== */
       var CATALOG = [
         // Cinema — Movies & Series
@@ -1482,6 +1611,10 @@
       }
 
       function getProfileItems() {
+        var remote = REMOTE_CATALOG.filter(function (item) {
+          return item.profile === prefs.profile;
+        });
+        if (remote.length) return remote;
         return CATALOG.filter(function (item) {
           return item.profile === prefs.profile;
         });
@@ -1634,6 +1767,13 @@
                 '<div style="font-size:11.5px; opacity:0.82; margin-top:4px;">' + item.year + ' · ★ ' + item.rating + '</div>' +
               '</div>' +
             '</div>';
+          if (item.backdrop || item.poster) {
+            var art = card.querySelector(".cf-art");
+            art.style.backgroundImage = "linear-gradient(0deg,rgba(5,5,7,.94),rgba(5,5,7,.06) 72%),url('" +
+              (item.backdrop || item.poster) + "')";
+            art.style.backgroundSize = "cover";
+            art.style.backgroundPosition = "center";
+          }
           card.addEventListener("click", function () {
             if (idx !== cfIndex) {
               goToSlide(idx);
@@ -1767,6 +1907,12 @@
             '<div class="card-title">' + item.title + '</div>' +
             '<div class="card-meta">' + item.year + ' · ' + (item.genre || item.format || "") + '</div>' +
           '</div>';
+        if (item.poster) {
+          var thumb = el.querySelector(".card-thumb");
+          thumb.style.backgroundImage = "linear-gradient(0deg,rgba(5,5,7,.38),rgba(5,5,7,.04)),url('" + item.poster + "')";
+          thumb.style.backgroundSize = "cover";
+          thumb.style.backgroundPosition = "center";
+        }
         el.addEventListener("click", function () {
           applyThemeColor(item.accent, true);
           openDetailModal(item);
@@ -1923,7 +2069,7 @@
         var grid = document.createElement("div");
         grid.className = "poster-grid";
         watchlist.forEach(function (id) {
-          var item = CATALOG.find(function (x) { return x.id === id; });
+          var item = getAllCatalogItems().find(function (x) { return x.id === id; });
           if (item) grid.appendChild(createPosterCard(item));
         });
         box.appendChild(grid);
@@ -1940,7 +2086,14 @@
           safeWriteLS(LS_WATCH_HIST, [item.id].concat(hist.filter(function (x) { return x !== item.id; })).slice(0, 30));
         }
 
-        document.getElementById("modalHero").style.background = item.grad;
+        var modalHero = document.getElementById("modalHero");
+        modalHero.style.background = item.grad;
+        if (item.backdrop || item.poster) {
+          modalHero.style.backgroundImage = "linear-gradient(0deg,rgba(5,5,7,.9),rgba(5,5,7,.08)),url('" +
+            (item.backdrop || item.poster) + "')";
+          modalHero.style.backgroundSize = "cover";
+          modalHero.style.backgroundPosition = "center";
+        }
         document.getElementById("modalBadge").textContent = item.type + (item.format ? " · " + item.format : "");
         document.getElementById("modalTitle").textContent = item.title;
         document.getElementById("modalMeta").textContent = item.year + " · " + (item.genre || "") + " · ★ " + item.rating;
@@ -1996,7 +2149,7 @@
         var box = document.getElementById("drawerResults");
         if (!box) return;
         var q = String(query || "").trim().toLowerCase();
-        var filtered = CATALOG.filter(function (item) {
+        var filtered = getAllCatalogItems().filter(function (item) {
           if (!q) return true;
           return (
             item.title.toLowerCase().indexOf(q) !== -1 ||
@@ -2438,11 +2591,38 @@
         // API bindings
         var tmdb = root.querySelector("#tmdbIn"); if (tmdb) tmdb.addEventListener("change", function () { prefs.tmdbKey = tmdb.value.trim(); savePrefs(); showToast("TMDB Key Saved"); });
         var mdb = root.querySelector("#mdbIn"); if (mdb) mdb.addEventListener("change", function () { prefs.mdblistKey = mdb.value.trim(); savePrefs(); showToast("MDBList Key Saved"); });
-        var tt = root.querySelector("#testTmdb"); if (tt) tt.addEventListener("click", function () { showToast(prefs.tmdbKey ? "TMDB Key Ready" : "Enter a key first"); });
+        var tt = root.querySelector("#testTmdb"); if (tt) tt.addEventListener("click", function () {
+          if (!prefs.tmdbKey) return showToast("Enter a TMDB key first");
+          loadLiveCatalog(false).then(function (stats) {
+            showToast(stats.tmdb ? "TMDB Connected · " + stats.tmdb + " titles" : "TMDB returned no titles");
+          }).catch(function () { showToast("TMDB connection failed"); });
+        });
         var tm = root.querySelector("#testMdb"); if (tm) tm.addEventListener("click", function () { showToast(prefs.mdblistKey ? "MDBList Key Ready" : "Enter a key first"); });
-        var ta = root.querySelector("#testAni"); if (ta) ta.addEventListener("click", function () { showToast(prefs.anilistEnabled ? "AniList Ready" : "Disabled"); });
+        var ta = root.querySelector("#testAni"); if (ta) ta.addEventListener("click", function () {
+          if (!prefs.anilistEnabled) return showToast("Enable AniList first");
+          fetchAniListTrending().then(function (items) {
+            if (items.length) {
+              REMOTE_CATALOG = REMOTE_CATALOG.filter(function (item) { return item.profile !== "anime"; }).concat(items);
+              safeWriteLS(LS_CACHE, { savedAt: Date.now(), items: REMOTE_CATALOG });
+              renderHome();
+              showToast("AniList Connected · " + items.length + " anime");
+            } else showToast("AniList returned no titles");
+          }).catch(function () { showToast("AniList connection failed"); });
+        });
         var tv = root.querySelector("#testTvm"); if (tv) tv.addEventListener("click", function () { showToast(prefs.tvmazeEnabled ? "TVmaze Ready" : "Disabled"); });
-        bindTog("#togAni", "anilistEnabled"); bindTog("#togTvm", "tvmazeEnabled");
+        bindTog("#togAni", "anilistEnabled", function (enabled) {
+          if (enabled) fetchAniListTrending().then(function (items) {
+            if (!items.length) return;
+            REMOTE_CATALOG = REMOTE_CATALOG.filter(function (item) { return item.profile !== "anime"; }).concat(items);
+            safeWriteLS(LS_CACHE, { savedAt: Date.now(), items: REMOTE_CATALOG });
+            renderHome();
+          }).catch(function () { showToast("AniList unavailable"); });
+          else {
+            REMOTE_CATALOG = REMOTE_CATALOG.filter(function (item) { return item.profile !== "anime"; });
+            renderHome();
+          }
+        });
+        bindTog("#togTvm", "tvmazeEnabled");
         var addA = root.querySelector("#addAddonBtn");
         if (addA) addA.addEventListener("click", function () {
           var u = root.querySelector("#addonIn").value.trim();
@@ -2632,7 +2812,13 @@
       });
 
       /* ==================== INITIAL BOOT ==================== */
+      var cachedCatalog = safeReadLS(LS_CACHE, null);
+      if (cachedCatalog && cachedCatalog.savedAt && Date.now() - cachedCatalog.savedAt < CATALOG_CACHE_TTL &&
+          Array.isArray(cachedCatalog.items)) REMOTE_CATALOG = cachedCatalog.items;
       applyProfile(prefs.profile || "cinema", false);
+      loadLiveCatalog(true).catch(function () {
+        if (!REMOTE_CATALOG.length) showToast("Offline · Showing saved catalog");
+      });
     });
   </script>
 </body>
