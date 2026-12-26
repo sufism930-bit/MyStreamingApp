@@ -1,6 +1,8 @@
 package com.myapp.streamingapp
 
+import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -14,7 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewAssetLoader
 
+private const val APP_ASSET_HOST = "appassets.androidplatform.net"
+
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun SmflixPrototypeScreen(modifier: Modifier = Modifier) {
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -29,30 +35,47 @@ fun SmflixPrototypeScreen(modifier: Modifier = Modifier) {
     AndroidView(
         modifier = modifier,
         factory = { context ->
+            val assetLoader = WebViewAssetLoader.Builder()
+                .setDomain(APP_ASSET_HOST)
+                .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+                .build()
+
             WebView(context).apply {
                 setBackgroundColor(AndroidColor.rgb(5, 5, 7))
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.allowFileAccess = true
+                // Load bundled content through WebViewAssetLoader, not the file:// origin.
+                settings.allowFileAccess = false
                 settings.allowContentAccess = false
+                settings.allowFileAccessFromFileURLs = false
+                settings.allowUniversalAccessFromFileURLs = false
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.setSupportMultipleWindows(false)
                 settings.setSupportZoom(false)
                 settings.builtInZoomControls = false
                 settings.displayZoomControls = false
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    settings.safeBrowsingEnabled = true
+                }
+                addJavascriptInterface(SmflixNativeBridge(context), "SmflixNative")
                 webChromeClient = WebChromeClient()
                 webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(
+                        view: WebView,
+                        request: WebResourceRequest
+                    ) = assetLoader.shouldInterceptRequest(request.url)
+
                     override fun shouldOverrideUrlLoading(
                         view: WebView,
                         request: WebResourceRequest
                     ): Boolean {
                         val uri = request.url
-                        return !(uri.scheme == "file" && uri.host == "android_asset")
+                        return uri.scheme != "https" || uri.host != APP_ASSET_HOST
                     }
                 }
                 webView = this
-                loadUrl("file:///android_asset/smflix.html")
+                loadUrl("https://$APP_ASSET_HOST/assets/smflix.html")
             }
         },
         update = { view ->

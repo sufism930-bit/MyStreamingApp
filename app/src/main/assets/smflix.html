@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; connect-src 'self' https:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>SMflix — Liquid Glass Dual-Profile Vault</title>
   <style>
     /* =====================================================================
@@ -1539,14 +1540,33 @@
       var newProfileAvatar = "🍿";
       var toastTimer = null;
 
-      function savePrefs() { safeWriteLS(LS_PREFS, prefs); }
+      function savePrefs() {
+        var safePrefs = Object.assign({}, prefs);
+        delete safePrefs.tmdbKey;
+        delete safePrefs.mdblistKey;
+        delete safePrefs.appLockPin;
+        safeWriteLS(LS_PREFS, safePrefs);
+      }
+      function loadNativeSecrets() {
+        if (!window.SmflixNative) return;
+        ["tmdb", "mdblist"].forEach(function (name) {
+          var prop = name === "tmdb" ? "tmdbKey" : "mdblistKey";
+          var stored = window.SmflixNative.getSecret(name) || "";
+          if (!stored && prefs[prop] && window.SmflixNative.setSecret(name, prefs[prop])) stored = prefs[prop];
+          prefs[prop] = stored;
+        });
+        savePrefs();
+      }
       function saveWatch() { safeWriteLS(LS_WATCH, watchlist); }
       function escapeHTML(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];});}
       function bytesToHex(bytes){return Array.from(new Uint8Array(bytes)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");}
       function hexToBytes(hex){var out=new Uint8Array(hex.length/2);for(var i=0;i<out.length;i++)out[i]=parseInt(hex.slice(i*2,i*2+2),16);return out;}
       async function createPinVerifier(pin){if(!window.crypto||!window.crypto.subtle||!window.crypto.getRandomValues)throw new Error("Secure PIN storage unavailable");var salt=window.crypto.getRandomValues(new Uint8Array(16));var key=await window.crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);var bits=await window.crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:210000,hash:"SHA-256"},key,256);return{salt:bytesToHex(salt),hash:bytesToHex(bits)};}
       async function verifyPin(pin,saltHex,expectedHex){if(!window.crypto||!window.crypto.subtle)throw new Error("Secure PIN verification unavailable");var key=await window.crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);var bits=await window.crypto.subtle.deriveBits({name:"PBKDF2",salt:hexToBytes(saltHex),iterations:210000,hash:"SHA-256"},key,256);var actual=bytesToHex(bits);if(actual.length!==expectedHex.length)return false;var diff=0;for(var i=0;i<actual.length;i++)diff|=actual.charCodeAt(i)^expectedHex.charCodeAt(i);return diff===0;}
-      async function migrateLegacyPin(){if(!prefs.appLockPin||prefs.appLockPinHash)return;try{var verifier=await createPinVerifier(String(prefs.appLockPin));prefs.appLockPinHash=verifier.hash;prefs.appLockPinSalt=verifier.salt;prefs.appLockPin="";savePrefs();}catch(e){showToast("Could not migrate legacy PIN. Reconfigure it in Privacy & Security.");}}
+      async function migrateLegacyPin() {
+        if (!prefs.appLockPin || prefs.appLockPinHash || !window.SmflixNative || window.SmflixNative.hasAppPin()) return;
+        if (window.SmflixNative.setAppPin(String(prefs.appLockPin))) { prefs.appLockPin = ""; savePrefs(); }
+      }
 
       function showToast(msg) {
         var el = document.getElementById("toast");
@@ -1849,15 +1869,29 @@
       function createPosterCard(item) {
         var el = document.createElement("div");
         el.className = "card";
-        el.innerHTML =
-          '<div class="card-thumb" style="background:' + item.grad + ';">' +
-            '<span class="card-badge">' + item.type + '</span>' +
-            '<span style="font-size:11px; font-weight:700; opacity:0.9;">★ ' + item.rating + '</span>' +
-          '</div>' +
-          '<div class="card-body">' +
-            '<div class="card-title">' + item.title + '</div>' +
-            '<div class="card-meta">' + item.year + ' · ' + (item.genre || item.format || "") + '</div>' +
-          '</div>';
+        var thumb = document.createElement("div");
+        thumb.className = "card-thumb";
+        thumb.style.background = item.grad || "linear-gradient(135deg, #17171f, #292936)";
+        var badge = document.createElement("span");
+        badge.className = "card-badge";
+        badge.textContent = String(item.type || "");
+        var rating = document.createElement("span");
+        rating.style.cssText = "font-size:11px;font-weight:700;opacity:0.9;";
+        rating.textContent = "★ " + String(item.rating == null ? "" : item.rating);
+        thumb.appendChild(badge);
+        thumb.appendChild(rating);
+        var body = document.createElement("div");
+        body.className = "card-body";
+        var title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = String(item.title || "");
+        var meta = document.createElement("div");
+        meta.className = "card-meta";
+        meta.textContent = String(item.year || "") + " · " + String(item.genre || item.format || "");
+        body.appendChild(title);
+        body.appendChild(meta);
+        el.appendChild(thumb);
+        el.appendChild(body);
         el.addEventListener("click", function () {
           applyThemeColor(item.accent, true);
           openDetailModal(item);
@@ -2101,7 +2135,13 @@
 
         box.innerHTML = "";
         if (!filtered.length) {
-          box.innerHTML = '<div class="set-row"><div class="set-sub">No matching titles in vault for "' + q + '".</div></div>';
+          var emptyRow = document.createElement("div");
+          emptyRow.className = "set-row";
+          var emptyMessage = document.createElement("div");
+          emptyMessage.className = "set-sub";
+          emptyMessage.textContent = 'No matching titles in vault for "' + q + '".';
+          emptyRow.appendChild(emptyMessage);
+          box.appendChild(emptyRow);
           return;
         }
 
@@ -2116,10 +2156,20 @@
           filtered.forEach(function (it) {
             var row = document.createElement("div");
             row.className = "list-item";
-            row.innerHTML =
-              '<div><div style="font-size:13.5px; font-weight:700;">' + it.title + '</div>' +
-              '<div style="font-size:11.5px; color:var(--muted);">' + it.type + ' · ' + it.year + ' · ' + (it.universe || "") + '</div></div>' +
-              '<span style="font-size:12px; color:var(--accent); font-weight:700;">★ ' + it.rating + '</span>';
+            var details = document.createElement("div");
+            var title = document.createElement("div");
+            title.style.cssText = "font-size:13.5px;font-weight:700;";
+            title.textContent = String(it.title || "");
+            var meta = document.createElement("div");
+            meta.style.cssText = "font-size:11.5px;color:var(--muted);";
+            meta.textContent = String(it.type || "") + " · " + String(it.year || "") + " · " + String(it.universe || "");
+            details.appendChild(title);
+            details.appendChild(meta);
+            var rating = document.createElement("span");
+            rating.style.cssText = "font-size:12px;color:var(--accent);font-weight:700;";
+            rating.textContent = "★ " + String(it.rating == null ? "" : it.rating);
+            row.appendChild(details);
+            row.appendChild(rating);
             row.addEventListener("click", function () { openDetailModal(it); });
             list.appendChild(row);
           });
@@ -2315,7 +2365,7 @@
             '<div class="set-row"><div><div class="set-label">Offline Manager <span class="badge-soon">Coming Soon</span></div></div></div>';
         } else if (currentSettingsCat === "privacy") {
           html +=
-            '<div class="set-row"><div><div class="set-label">Local PIN Verifier (Prototype)</div><div class="set-sub">' + ((prefs.appLockPinHash||prefs.appLockPin) ? "Verifier stored · native app lock not enforced yet" : "Not configured") + '</div></div><button type="button" class="btn-glass" id="pinBtn">' + ((prefs.appLockPinHash||prefs.appLockPin) ? "Change / Clear" : "Set PIN") + '</button></div>' +
+            '<div class="set-row"><div><div class="set-label">Native App Lock PIN</div><div class="set-sub">' + ((window.SmflixNative && window.SmflixNative.hasAppPin()) ? "Enabled · Android Keystore protected" : ((prefs.appLockPinHash||prefs.appLockPin) ? "Legacy PIN · set again to enable native lock" : "Not configured")) + '</div></div><button type="button" class="btn-glass" id="pinBtn">' + ((window.SmflixNative && window.SmflixNative.hasAppPin()) || prefs.appLockPinHash || prefs.appLockPin ? "Change / Clear" : "Set PIN") + '</button></div>' +
             '<div class="set-row"><div><div class="set-label">Biometric Lock <span class="badge-soon">Coming Soon</span></div></div></div>' +
             '<div class="set-row"><div><div class="set-label">Profile PIN</div></div><button type="button" class="toggle ' + (prefs.profilePinEnabled ? "on" : "") + '" id="togPPin"></button></div>' +
             '<div class="set-row"><div><div class="set-label">Parental Controls</div></div><button type="button" class="toggle ' + (prefs.parentalControls ? "on" : "") + '" id="togPar"></button></div>' +
@@ -2507,27 +2557,28 @@
 
         // Privacy bindings
         var pinBtn=root.querySelector("#pinBtn");
-        if(pinBtn)pinBtn.addEventListener("click",function(){var hasPin=!!(prefs.appLockPinHash||prefs.appLockPin);
-          openInlineModal('<h3 style="margin:0 0 8px;">Local PIN Verifier</h3>'+(hasPin?'<input type="password" inputmode="numeric" maxlength="4" class="set-input" id="imCurrentPin" placeholder="Current PIN" style="width:100%;margin-bottom:8px;" />':'')+
+        if(pinBtn)pinBtn.addEventListener("click",function(){var nativePin=!!(window.SmflixNative&&window.SmflixNative.hasAppPin());var hasPin=nativePin||!!(prefs.appLockPinHash||prefs.appLockPin);
+          openInlineModal('<h3 style="margin:0 0 8px;">Native App Lock PIN</h3>'+(hasPin?'<input type="password" inputmode="numeric" maxlength="4" class="set-input" id="imCurrentPin" placeholder="Current PIN" style="width:100%;margin-bottom:8px;" />':'')+
           '<input type="password" inputmode="numeric" maxlength="4" class="set-input" id="imNewPin" placeholder="New 4-digit PIN (blank to clear)" style="width:100%;margin-bottom:8px;" />'+
           '<input type="password" inputmode="numeric" maxlength="4" class="set-input" id="imConfirmPin" placeholder="Confirm new PIN" style="width:100%;margin-bottom:10px;" />'+
-          '<p style="font-size:11px;color:var(--muted);margin:0 0 10px;">Salted verifier only; native Android app-lock enforcement is not implemented yet.</p>'+
+          '<p style="font-size:11px;color:var(--muted);margin:0 0 10px;">Android verifies this PIN and protects it with Keystore encryption. The app locks when it goes to the background.</p>'+
           '<div style="display:flex;gap:8px;justify-content:flex-end;"><button type="button" class="btn-glass" id="imCancel">Cancel</button><button type="button" class="btn-accent" id="imOk">Save</button></div>');
           document.getElementById("imCancel").onclick=closeInlineModal;
           document.getElementById("imOk").onclick=async function(){try{var cur=hasPin?document.getElementById("imCurrentPin").value.replace(/\D/g,"").slice(0,4):"",next=document.getElementById("imNewPin").value.replace(/\D/g,"").slice(0,4),confirm=document.getElementById("imConfirmPin").value.replace(/\D/g,"").slice(0,4);
-            if(hasPin){var valid=prefs.appLockPinHash?await verifyPin(cur,prefs.appLockPinSalt,prefs.appLockPinHash):cur===String(prefs.appLockPin||"");if(!valid)return showToast("Current PIN is incorrect");}
+            if(hasPin){var valid=nativePin?window.SmflixNative.verifyAppPin(cur):(prefs.appLockPinHash?await verifyPin(cur,prefs.appLockPinSalt,prefs.appLockPinHash):cur===String(prefs.appLockPin||""));if(!valid)return showToast("Current PIN is incorrect");}
             if(next&&(next.length!==4||next!==confirm))return showToast("Enter and confirm the same 4-digit PIN");
-            if(next){var v=await createPinVerifier(next);prefs.appLockPinHash=v.hash;prefs.appLockPinSalt=v.salt;}else{prefs.appLockPinHash="";prefs.appLockPinSalt="";}
-            prefs.appLockPin="";savePrefs();closeInlineModal();renderSettings();showToast(next?"PIN verifier saved":"PIN verifier cleared");
-          }catch(e){showToast(e.message||"Could not update PIN verifier");}};});
+            if(next){if(!window.SmflixNative||!window.SmflixNative.setAppPin(next))return showToast("Could not save PIN in Android Keystore");}
+            else if(nativePin&&!window.SmflixNative.clearAppPin(cur))return showToast("Could not clear PIN");
+            prefs.appLockPin="";prefs.appLockPinHash="";prefs.appLockPinSalt="";savePrefs();closeInlineModal();renderSettings();showToast(next?"Native app lock enabled":"App lock disabled");
+          }catch(e){showToast(e.message||"Could not update app lock");}};});
         bindTog("#togPPin", "profilePinEnabled"); bindTog("#togPar", "parentalControls"); bindSel("#selAge", "ageRating"); bindTog("#togHide", "hideActivity");
         var csh = root.querySelector("#clrSHBtn"); if (csh) csh.addEventListener("click", function () { try { localStorage.removeItem(LS_SEARCH_HIST); } catch (e) {} showToast("Search History Cleared"); });
         var cwh = root.querySelector("#clrWHBtn"); if (cwh) cwh.addEventListener("click", function () { try { localStorage.removeItem(LS_WATCH_HIST); } catch (e) {} showToast("Watch History Cleared"); });
 
         // API bindings
-        var tmdb = root.querySelector("#tmdbIn"); if (tmdb) tmdb.addEventListener("change", function () { prefs.tmdbKey = tmdb.value.trim(); savePrefs(); showToast("TMDB Key Saved"); });
-        var mdb = root.querySelector("#mdbIn"); if (mdb) mdb.addEventListener("change", function () { prefs.mdblistKey = mdb.value.trim(); savePrefs(); showToast("MDBList Key Saved"); });
-        async function verifyApi(provider){var tmdb=provider==="tmdb",input=root.querySelector(tmdb?"#tmdbIn":"#mdbIn"),button=root.querySelector(tmdb?"#testTmdb":"#testMdb"),key=input?input.value.trim():"";if(!key)return showToast("Enter an API key first");button.disabled=true;button.textContent="Checking…";try{var url=tmdb?"https://api.themoviedb.org/3/configuration?api_key="+encodeURIComponent(key):"https://mdblist.com/api/?apikey="+encodeURIComponent(key)+"&i=tt0111161";var response=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error("Provider rejected key (HTTP "+response.status+")");await response.json();if(tmdb)prefs.tmdbKey=key;else prefs.mdblistKey=key;savePrefs();showToast(provider.toUpperCase()+" key verified");}catch(e){showToast(e.message||"API verification failed");}finally{button.disabled=false;button.textContent="Verify";}}
+        var tmdb = root.querySelector("#tmdbIn"); if (tmdb) tmdb.addEventListener("change", function () { prefs.tmdbKey = tmdb.value.trim(); if(!window.SmflixNative||!window.SmflixNative.setSecret("tmdb",prefs.tmdbKey))return showToast("Secure key storage unavailable"); savePrefs(); showToast("TMDB Key saved securely"); });
+        var mdb = root.querySelector("#mdbIn"); if (mdb) mdb.addEventListener("change", function () { prefs.mdblistKey = mdb.value.trim(); if(!window.SmflixNative||!window.SmflixNative.setSecret("mdblist",prefs.mdblistKey))return showToast("Secure key storage unavailable"); savePrefs(); showToast("MDBList Key saved securely"); });
+        async function verifyApi(provider){var tmdb=provider==="tmdb",input=root.querySelector(tmdb?"#tmdbIn":"#mdbIn"),button=root.querySelector(tmdb?"#testTmdb":"#testMdb"),key=input?input.value.trim():"";if(!key)return showToast("Enter an API key first");button.disabled=true;button.textContent="Checking…";try{var url=tmdb?"https://api.themoviedb.org/3/configuration?api_key="+encodeURIComponent(key):"https://mdblist.com/api/?apikey="+encodeURIComponent(key)+"&i=tt011161";var response=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error("Provider rejected key (HTTP "+response.status+")");await response.json();if(!window.SmflixNative||!window.SmflixNative.setSecret(tmdb?"tmdb":"mdblist",key))throw new Error("Secure key storage unavailable");if(tmdb)prefs.tmdbKey=key;else prefs.mdblistKey=key;savePrefs();showToast(provider.toUpperCase()+" key verified and saved securely");}catch(e){showToast(e.message||"API verification failed");}finally{button.disabled=false;button.textContent="Verify";}}
         async function testEndpoint(provider){var ani=provider==="AniList",button=root.querySelector(ani?"#testAni":"#testTvm");button.disabled=true;button.textContent="Checking…";try{var response=ani?await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:"{ Media(id: 1) { id } }"}),signal:AbortSignal.timeout(10000)}):await fetch("https://api.tvmaze.com/search/shows?q=office",{signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error("Endpoint returned HTTP "+response.status);await response.json();showToast(provider+" endpoint responded");}catch(e){showToast(provider+" test failed: "+(e.message||"network error"));}finally{button.disabled=false;button.textContent="Test";}}
         var tt=root.querySelector("#testTmdb");if(tt)tt.addEventListener("click",function(){verifyApi("tmdb");});
         var tm=root.querySelector("#testMdb");if(tm)tm.addEventListener("click",function(){verifyApi("mdblist");});
@@ -2730,6 +2781,7 @@
       document.body.classList.add("home-view");
       requestAnimationFrame(updateNavIndicator);
       window.addEventListener("resize", updateNavIndicator, { passive: true });
+      loadNativeSecrets();
       migrateLegacyPin().finally(function(){ applyProfile(prefs.profile || "cinema", false); });
     });
   </script>

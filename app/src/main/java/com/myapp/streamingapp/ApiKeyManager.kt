@@ -9,6 +9,8 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import java.util.UUID
 
 val Context.dataStore by preferencesDataStore(name = "settings")
@@ -31,8 +33,17 @@ object ApiKeyManager {
     private val ACTIVE_PROFILE_ID = stringPreferencesKey("active_profile_id")
     private val gson = Gson()
 
-    fun getTmdbKey(context: Context): Flow<String> = context.dataStore.data.map { it[TMDB_KEY] ?: "" }
-    suspend fun saveTmdbKey(context: Context, key: String) { context.dataStore.edit { it[TMDB_KEY] = key } }
+    fun getTmdbKey(context: Context): Flow<String> = flow { emit(SecureVault.getSecret(context, "tmdb")) }
+    suspend fun saveTmdbKey(context: Context, key: String) {
+        check(SecureVault.setSecret(context, "tmdb", key)) { "Could not store TMDB key securely" }
+    }
+    suspend fun migrateLegacyTmdbKey(context: Context) {
+        val legacy = context.dataStore.data.first()[TMDB_KEY].orEmpty()
+        if (legacy.isNotBlank() && SecureVault.getSecret(context, "tmdb").isBlank()) {
+            SecureVault.setSecret(context, "tmdb", legacy)
+        }
+        context.dataStore.edit { it.remove(TMDB_KEY) }
+    }
     fun hasCompletedOnboarding(context: Context): Flow<Boolean> = context.dataStore.data.map { it[ONBOARDING_COMPLETE] ?: false }
     suspend fun completeGuestOnboarding(context: Context) { context.dataStore.edit { it[ONBOARDING_COMPLETE] = true } }
     fun hasCompletedProfileSetup(context: Context): Flow<Boolean> = context.dataStore.data.map { it[PROFILE_SETUP_COMPLETE] ?: false }
