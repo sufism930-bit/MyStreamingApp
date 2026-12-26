@@ -58,6 +58,7 @@ fun SmflixPrototypeScreen(modifier: Modifier = Modifier) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     settings.safeBrowsingEnabled = true
                 }
+                addJavascriptInterface(SmflixNativeBridge(context), "SmflixNative")
                 webChromeClient = WebChromeClient()
                 webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(
