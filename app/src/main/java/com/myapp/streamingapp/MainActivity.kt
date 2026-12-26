@@ -221,5 +221,22 @@ fun AppRoot() {
                 )
             }
         }
+        Surface(
+            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(top = 10.dp, end = 12.dp),
+            color = Color(0xCC171319), shape = RoundedCornerShape(50),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = .18f)),
+            onClick = { catalogOpen = true }
+        ) {
+            Row(Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Filled.Search, contentDescription = "Open catalog")
+                Text("Catalog", color = Color.White, fontSize = 11.sp)
+            }
+        }
+        if (catalogOpen) {
+            CatalogDrawer(
+                onDismiss = { catalogOpen = false },
+                onSelect = { catalogOpen = false; navController.navigate("search") }
+            )
+        }
     }
 }
