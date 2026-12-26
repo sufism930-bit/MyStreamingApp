@@ -1088,6 +1088,57 @@
       opacity: 1;
       transform: translate3d(-50%, 0, 0);
     }
+  
+    /* Mobile/WebView performance and responsive safeguards (visual identity preserved) */
+    html { scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+    body { min-height: 100dvh; }
+    .app-shell {
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+    }
+    .top-header { top: env(safe-area-inset-top, 0px); }
+    .coverflow-stage { min-height: 270px; }
+    .cf-card { width: clamp(168px, 58vw, 210px); height: auto; aspect-ratio: 210 / 292; }
+    .card { width: clamp(120px, 38vw, 142px); }
+    .poster-row, .chip-strip {
+      overscroll-behavior-y: contain;
+      touch-action: pan-x pan-y;
+      scroll-behavior: smooth;
+    }
+    .card, .cf-card { backface-visibility: hidden; }
+    button, [role="button"], .card, .cf-card { -webkit-user-select: none; user-select: none; }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    @media (max-width: 360px) {
+      .app-shell { padding-left: 12px; padding-right: 12px; }
+      .top-header { gap: 6px; padding: 10px 10px; }
+      .profile-btn { padding: 6px 7px; font-size: 10px; }
+      .brand-wordmark { font-size: 16px; }
+      .coverflow-stage { height: 286px; }
+      .cf-title { font-size: 23px; }
+      .cf-actions { gap: 7px; }
+      .btn-accent, .btn-glass { padding-left: 13px; padding-right: 13px; }
+    }
+    @media (min-width: 521px) and (max-width: 767px) {
+      .app-shell { padding-left: 22px; padding-right: 22px; }
+      .cf-card { width: 224px; }
+      .card { width: 150px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .orb { animation: none !important; }
+    }
+    @media (hover: none) {
+      .card:hover, .folder-card:hover { transform: none; }
+    }
   </style>
 </head>
 <body data-profile="cinema" data-surface="oled">
@@ -1618,11 +1669,17 @@
 
       function restartCoverflowTimer() {
         clearInterval(cfTimer);
-        if (prefs.reduceMotion) return;
+        if (prefs.reduceMotion || document.hidden) return;
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         cfTimer = setInterval(function () {
-          goToSlide(cfIndex + 1);
+          if (!document.hidden) goToSlide(cfIndex + 1);
         }, 5000);
       }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) clearInterval(cfTimer);
+        else restartCoverflowTimer();
+      });
 
       /* Live 1:1 Coverflow Swipe + lerpHex Color Morphing */
       (function initCoverflowGestures() {
