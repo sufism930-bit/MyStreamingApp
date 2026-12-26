@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; connect-src 'self' https:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>SMflix — Liquid Glass Dual-Profile Vault</title>
   <style>
     /* =====================================================================
@@ -2564,7 +2565,7 @@
           '<div style="display:flex;gap:8px;justify-content:flex-end;"><button type="button" class="btn-glass" id="imCancel">Cancel</button><button type="button" class="btn-accent" id="imOk">Save</button></div>');
           document.getElementById("imCancel").onclick=closeInlineModal;
           document.getElementById("imOk").onclick=function(){try{var cur=hasPin?document.getElementById("imCurrentPin").value.replace(/\D/g,"").slice(0,4):"",next=document.getElementById("imNewPin").value.replace(/\D/g,"").slice(0,4),confirm=document.getElementById("imConfirmPin").value.replace(/\D/g,"").slice(0,4);
-            if(hasPin){var valid=nativePin?window.SmflixNative.verifyAppPin(cur):(prefs.appLockPinHash?false:cur===String(prefs.appLockPin||""));if(!valid&&prefs.appLockPinHash)return showToast("Legacy PIN needs to be reset before native lock can be enabled.");if(!valid)return showToast("Current PIN is incorrect");}
+            if(hasPin){var valid=nativePin?window.SmflixNative.verifyAppPin(cur):(prefs.appLockPinHash?await verifyPin(cur,prefs.appLockPinSalt,prefs.appLockPinHash):cur===String(prefs.appLockPin||""));if(!valid)return showToast("Current PIN is incorrect");}
             if(next&&(next.length!==4||next!==confirm))return showToast("Enter and confirm the same 4-digit PIN");
             if(next){if(!window.SmflixNative||!window.SmflixNative.setAppPin(next))return showToast("Could not save PIN in Android Keystore");}
             else if(nativePin&&!window.SmflixNative.clearAppPin(cur))return showToast("Could not clear PIN");
