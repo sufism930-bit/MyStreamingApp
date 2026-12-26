@@ -1849,15 +1849,29 @@
       function createPosterCard(item) {
         var el = document.createElement("div");
         el.className = "card";
-        el.innerHTML =
-          '<div class="card-thumb" style="background:' + item.grad + ';">' +
-            '<span class="card-badge">' + item.type + '</span>' +
-            '<span style="font-size:11px; font-weight:700; opacity:0.9;">★ ' + item.rating + '</span>' +
-          '</div>' +
-          '<div class="card-body">' +
-            '<div class="card-title">' + item.title + '</div>' +
-            '<div class="card-meta">' + item.year + ' · ' + (item.genre || item.format || "") + '</div>' +
-          '</div>';
+        var thumb = document.createElement("div");
+        thumb.className = "card-thumb";
+        thumb.style.background = item.grad || "linear-gradient(135deg, #17171f, #292936)";
+        var badge = document.createElement("span");
+        badge.className = "card-badge";
+        badge.textContent = String(item.type || "");
+        var rating = document.createElement("span");
+        rating.style.cssText = "font-size:11px;font-weight:700;opacity:0.9;";
+        rating.textContent = "★ " + String(item.rating == null ? "" : item.rating);
+        thumb.appendChild(badge);
+        thumb.appendChild(rating);
+        var body = document.createElement("div");
+        body.className = "card-body";
+        var title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = String(item.title || "");
+        var meta = document.createElement("div");
+        meta.className = "card-meta";
+        meta.textContent = String(item.year || "") + " · " + String(item.genre || item.format || "");
+        body.appendChild(title);
+        body.appendChild(meta);
+        el.appendChild(thumb);
+        el.appendChild(body);
         el.addEventListener("click", function () {
           applyThemeColor(item.accent, true);
           openDetailModal(item);
@@ -2101,7 +2115,13 @@
 
         box.innerHTML = "";
         if (!filtered.length) {
-          box.innerHTML = '<div class="set-row"><div class="set-sub">No matching titles in vault for "' + q + '".</div></div>';
+          var emptyRow = document.createElement("div");
+          emptyRow.className = "set-row";
+          var emptyMessage = document.createElement("div");
+          emptyMessage.className = "set-sub";
+          emptyMessage.textContent = 'No matching titles in vault for "' + q + '".';
+          emptyRow.appendChild(emptyMessage);
+          box.appendChild(emptyRow);
           return;
         }
 
@@ -2116,10 +2136,20 @@
           filtered.forEach(function (it) {
             var row = document.createElement("div");
             row.className = "list-item";
-            row.innerHTML =
-              '<div><div style="font-size:13.5px; font-weight:700;">' + it.title + '</div>' +
-              '<div style="font-size:11.5px; color:var(--muted);">' + it.type + ' · ' + it.year + ' · ' + (it.universe || "") + '</div></div>' +
-              '<span style="font-size:12px; color:var(--accent); font-weight:700;">★ ' + it.rating + '</span>';
+            var details = document.createElement("div");
+            var title = document.createElement("div");
+            title.style.cssText = "font-size:13.5px;font-weight:700;";
+            title.textContent = String(it.title || "");
+            var meta = document.createElement("div");
+            meta.style.cssText = "font-size:11.5px;color:var(--muted);";
+            meta.textContent = String(it.type || "") + " · " + String(it.year || "") + " · " + String(it.universe || "");
+            details.appendChild(title);
+            details.appendChild(meta);
+            var rating = document.createElement("span");
+            rating.style.cssText = "font-size:12px;color:var(--accent);font-weight:700;";
+            rating.textContent = "★ " + String(it.rating == null ? "" : it.rating);
+            row.appendChild(details);
+            row.appendChild(rating);
             row.addEventListener("click", function () { openDetailModal(it); });
             list.appendChild(row);
           });
