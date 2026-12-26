@@ -1,35 +1,62 @@
 plugins {
-        id("com.android.application")
-            id("org.jetbrains.kotlin.android")
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
 }
 
+val smflixVersionCode = providers.environmentVariable("SMFLIX_VERSION_CODE").orNull?.toIntOrNull() ?: 1
+val smflixVersionName = providers.environmentVariable("SMFLIX_VERSION_NAME").orNull ?: "1.0"
+
+val releaseStorePath = providers.environmentVariable("SMFLIX_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("SMFLIX_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("SMFLIX_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("SMFLIX_KEY_PASSWORD").orNull
+
 android {
-        namespace = "com.myapp.streamingapp"
-            compileSdk = 34
+    namespace = "com.myapp.streamingapp"
+    compileSdk = 34
 
-                defaultConfig {
-                            applicationId = "com.myapp.streamingapp"
-                                    minSdk = 24
-                                            targetSdk = 34
-                                                    versionCode = 1
-                                                            versionName = "1.0"
-                }
+    defaultConfig {
+        applicationId = "com.myapp.streamingapp"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = smflixVersionCode
+        versionName = smflixVersionName
+    }
 
-                    buildFeatures {
-                                compose = true
-                    }
+    signingConfigs {
+        create("release") {
+            if (!releaseStorePath.isNullOrBlank()) {
+                storeFile = file(releaseStorePath)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
 
-                        composeOptions {
-                                    kotlinCompilerExtensionVersion = "1.5.14"
-                        }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
+    }
 
-                            compileOptions {
-                                        sourceCompatibility = JavaVersion.VERSION_17
-                                                targetCompatibility = JavaVersion.VERSION_17
-                            }
-                                kotlinOptions {
-                                            jvmTarget = "17"
-                                }
+    buildFeatures {
+        compose = true
+    }
+
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.14"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
 }
 
 dependencies {
@@ -46,4 +73,4 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("androidx.palette:palette-ktx:1.0.0")
-} 
+}

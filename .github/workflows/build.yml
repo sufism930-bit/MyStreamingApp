@@ -1,4 +1,4 @@
-name: Build APK
+name: Build and Publish SMflix APK
 
 on:
   pull_request:
@@ -7,9 +7,16 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SMFLIX_VERSION_CODE: ${{ github.run_number }}
+      SMFLIX_VERSION_NAME: 1.0.${{ github.run_number }}
+
     steps:
       - uses: actions/checkout@v4
 
@@ -24,11 +31,61 @@ jobs:
       - name: Generate Gradle Wrapper
         run: gradle wrapper --gradle-version 8.7
 
-      - name: Build Debug APK
+      - name: Build debug APK for pull requests
+        if: github.event_name == 'pull_request'
         run: ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload pull-request debug APK
+        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: smflix-debug-pr
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Verify release signing secrets
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SMFLIX_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SMFLIX_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SMFLIX_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SMFLIX_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: ${name}"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add the four SMFLIX signing secrets in repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Prepare persistent release signing key
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SMFLIX_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/smflix-release.jks"
+          test -s "$RUNNER_TEMP/smflix-release.jks"
+
+      - name: Build signed release APK
+        if: github.event_name != 'pull_request'
+        env:
+          SMFLIX_KEYSTORE_PATH: ${{ runner.temp }}/smflix-release.jks
+          SMFLIX_KEYSTORE_PASSWORD: ${{ secrets.SMFLIX_KEYSTORE_PASSWORD }}
+          SMFLIX_KEY_ALIAS: ${{ secrets.SMFLIX_KEY_ALIAS }}
+          SMFLIX_KEY_PASSWORD: ${{ secrets.SMFLIX_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Publish direct APK download
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.SMFLIX_VERSION_NAME }}
+          name: SMflix ${{ env.SMFLIX_VERSION_NAME }}
+          generate_release_notes: true
+          make_latest: true
+          files: app/build/outputs/apk/release/app-release.apk
