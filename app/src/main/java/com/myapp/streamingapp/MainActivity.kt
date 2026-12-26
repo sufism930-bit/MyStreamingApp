@@ -96,22 +96,24 @@ fun AppRoot() {
     val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val accentHistory = remember { mutableListOf<Color>() }
     val navItems = if (language == "Hindi") listOf(
-        NavItem("home", "होम", Icons.Filled.Home), NavItem("search", "खोजें", Icons.Filled.Search),
-        NavItem("library", "लाइब्रेरी", Icons.Filled.List), NavItem("settings", "सेटिंग्स", Icons.Filled.Settings)
+        NavItem("home", "होम", Icons.Filled.Home),
+        NavItem("library", "वॉचलिस्ट", Icons.Filled.List),
+        NavItem("settings", "सेटिंग्स", Icons.Filled.Settings)
     ) else listOf(
-        NavItem("home", "Home", Icons.Filled.Home), NavItem("search", "Search", Icons.Filled.Search),
-        NavItem("library", "Library", Icons.Filled.List), NavItem("settings", "Settings", Icons.Filled.Settings)
+        NavItem("home", "Home", Icons.Filled.Home),
+        NavItem("library", "Watchlist", Icons.Filled.List),
+        NavItem("settings", "Settings", Icons.Filled.Settings)
     )
 
     Scaffold(
-        containerColor = Color(0xFF070709),
+        containerColor = Color(0xFF050507),
         bottomBar = {
             val entry by navController.currentBackStackEntryAsState()
             Box(Modifier.fillMaxWidth().background(Color.Transparent).padding(bottom = 12.dp, top = 5.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Surface(
-                    color = Color(0xD0141418),
+                    color = Color(0xAA171319),
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
                     shadowElevation = 16.dp
                 ) {
                     Row(Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

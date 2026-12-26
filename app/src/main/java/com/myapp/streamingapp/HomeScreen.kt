@@ -223,7 +223,8 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         }
     }
 
-    Column(Modifier.fillMaxSize().background(ScreenBlack)) {
+    SmflixAmbientBackground(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             SmflixLogoMark(logoVariant, iconSize = 32.dp)
             Spacer(Modifier.width(7.dp))
@@ -306,6 +307,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
         selectedFolder?.let { folder ->
             FolderContentsDialog(folder.first, folder.second, onDismiss = { selectedFolder = null }, onOpenContent = onOpenContent)
         }
+    }
     }
 }
 

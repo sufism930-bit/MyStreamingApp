@@ -18,11 +18,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SettingsBg = Color(0xFF070709)
-private val SettingsCard = Color(0xFF131319)
+private val SettingsBg = Color(0xFF050507)
+private val SettingsCard = Color(0xB8171118)
 private val SettingsMuted = Color(0xFFA1A1AA)
-private val SettingsPurple = Color(0xFF9B35FF)
-private val SettingsBorder = Color.White.copy(alpha = 0.09f)
+private val SettingsPurple = Color(0xFFB84B68)
+private val SettingsBorder = Color.White.copy(alpha = 0.15f)
 
 @Composable
 fun SettingsScreen(
@@ -68,7 +68,7 @@ fun SettingsScreen(
                 Text("Customize your SMflix experience", color = SettingsMuted, fontSize = 12.sp)
             }
             Surface(color = Color(0xFF21102F), shape = RoundedCornerShape(50), border = BorderStroke(1.dp, SettingsPurple.copy(alpha = .45f))) {
-                Text("DEMO", color = Color(0xFFD8B4FE), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                Text("PREVIEW", color = Color(0xFFF2A7B8), fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
             }
         }
 
@@ -86,16 +86,16 @@ fun SettingsScreen(
         )
 
         Surface(
-            color = Color(0xFF171020), shape = RoundedCornerShape(20.dp),
+            color = Color(0xB8271820), shape = RoundedCornerShape(20.dp),
             border = BorderStroke(1.dp, SettingsPurple.copy(alpha = .38f)),
             modifier = Modifier.fillMaxWidth().clickable { onManageProfiles() }
         ) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(color = Color(0xFF34204B), shape = RoundedCornerShape(50), modifier = Modifier.size(48.dp)) {
+                Surface(color = Color(0xFF3A202B), shape = RoundedCornerShape(50), modifier = Modifier.size(48.dp)) {
                     Box(contentAlignment = Alignment.Center) { Text("🎬", fontSize = 23.sp) }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("YOUR PROFILE", color = Color(0xFFC084FC), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("YOUR PROFILE", color = Color(0xFFF2A7B8), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                     Text(activeProfileName, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text("Manage profiles · Switch profile", color = SettingsMuted, fontSize = 11.sp)
                 }
@@ -256,7 +256,7 @@ private fun PersistentChoice(label: String, selected: String, options: List<Stri
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(label, color = Color(0xFFE4E4E7), fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Text("$selected  ⌄", color = Color(0xFFD8B4FE), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text("$selected  ⌄", color = Color(0xFFF2A7B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
