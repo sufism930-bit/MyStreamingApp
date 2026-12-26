@@ -269,7 +269,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                         label = "SMflix spotlight"
                     ) { currentIndex ->
                         FeaturedCarousel(
-                            movie = featuredItems[currentIndex], index = currentIndex, total = featuredItems.size,
+                            movie = featuredItems[currentIndex], index = currentIndex, total = featuredItems.size, animationMode = animationMode,
                             onPrevious = { featuredIndex = if (currentIndex == 0) featuredItems.lastIndex else currentIndex - 1 },
                             onNext = { featuredIndex = if (currentIndex == featuredItems.lastIndex) 0 else currentIndex + 1 },
                             onClick = { onOpenContent(featuredItems[currentIndex].id, featuredItems[currentIndex].contentType) }
@@ -397,20 +397,23 @@ private fun TmdbSetupPrompt(onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: () -> Unit, onNext: () -> Unit, onClick: () -> Unit) {
+private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, animationMode: String, onPrevious: () -> Unit, onNext: () -> Unit, onClick: () -> Unit) {
     val context = LocalContext.current
     val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val image = tmdbImage(movie.backdrop_path, "w780") ?: tmdbImage(movie.poster_path, "w500")
     val kenBurns = rememberInfiniteTransition(label = "spotlight-ken-burns")
     val zoom by kenBurns.animateFloat(
-        initialValue = 1f, targetValue = 1.12f,
-        animationSpec = infiniteRepeatable(tween(9000), RepeatMode.Reverse),
+        initialValue = 1f, targetValue = if (animationMode == "Off") 1f else 1.12f,
+        animationSpec = infiniteRepeatable(tween(if (animationMode == "Reduced") 16000 else 9000), RepeatMode.Reverse),
         label = "spotlight-image-zoom"
     )
     val progress = remember(index) { Animatable(0f) }
-    LaunchedEffect(index, total) {
-        progress.snapTo(0f)
-        progress.animateTo(1f, animationSpec = tween(6500))
+    LaunchedEffect(index, total, animationMode) {
+        if (animationMode == "Off") progress.snapTo(1f)
+        else {
+            progress.snapTo(0f)
+            progress.animateTo(1f, animationSpec = tween(if (animationMode == "Reduced") 10000 else 6500))
+        }
     }
     Box(Modifier.fillMaxWidth().height(450.dp).clickable { SmflixHaptics.perform(context, hapticIntensity, strong = true); onClick() }) {
         if (image != null) AsyncImage(
