@@ -1,14 +1,14 @@
 package com.myapp.streamingapp
 
 import android.annotation.SuppressLint
-import android.app.Activity
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
@@ -28,17 +28,31 @@ fun SmflixPrototypeScreen(modifier: Modifier = Modifier) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     val context = LocalContext.current
 
-    BackHandler(enabled = true) {
-        val current = webView
-        if (current == null) {
-            (context as? Activity)?.finish()
-        } else {
-            current.evaluateJavascript(
-                "(function(){return !!(window.smflixHandleBack && window.smflixHandleBack());})()"
-            ) { handled ->
-                if (handled != "true") (context as? Activity)?.finish()
+    val activity = context as? ComponentActivity
+
+    // Register directly with the Activity dispatcher so Android system Back gestures
+    // and the three-button Back control reach the WebView navigation handler.
+    val currentWebView = webView
+    DisposableEffect(activity, currentWebView) {
+        if (activity == null) return@DisposableEffect onDispose { }
+        val callback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val current = currentWebView
+                if (current == null) {
+                    activity.finish()
+                    return
+                }
+                current.post {
+                    current.evaluateJavascript(
+                        "(function(){try{return window.smflixHandleBack ? window.smflixHandleBack() : false;}catch(e){return false;}})()"
+                    ) { handled ->
+                        if (handled != "true") activity.runOnUiThread { activity.finish() }
+                    }
+                }
             }
         }
+        activity.onBackPressedDispatcher.addCallback(activity, callback)
+        onDispose { callback.remove() }
     }
 
     AndroidView(
