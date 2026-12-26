@@ -184,7 +184,20 @@
       padding: 0 16px 120px;
       max-width: 1200px;
       margin: 0 auto;
-      transition: transform 0.38s var(--ease-spring), filter 0.38s var(--ease-spring), opacity 0.38s var(--ease-spring);
+      transition: transform 0.38s var(--ease-spring), filter 0.38s var(--ease-spring), opacity 0.38s var(--ease-spring), padding-bottom 0.3s var(--ease-out);
+    }
+
+    /* Secondary screens need only a small navigation clearance, not a large blank tail. */
+    body.watchlist-view .app-shell { padding-bottom: 72px; }
+    body.watchlist-view.watchlist-empty .app-shell { padding-bottom: 18px; }
+    body.watchlist-view .view.active { min-height: 0; }
+
+    .watchlist-empty-state {
+      margin: 0;
+      padding: 10px 2px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
     }
 
     body.modal-open .app-shell {
@@ -1845,6 +1858,7 @@
         var stage = document.getElementById("coverflowStage");
         if (!stage) return;
         var dragging = false;
+        var gestureAxis = null;
         var startX = 0;
         var startY = 0;
         var lastX = 0;
@@ -1854,11 +1868,11 @@
         stage.addEventListener("pointerdown", function (e) {
           if (e.button !== undefined && e.button !== 0) return;
           dragging = true;
+          gestureAxis = null;
           startX = lastX = e.clientX;
           startY = lastY = e.clientY;
           startTime = Date.now();
           clearInterval(cfTimer);
-          stage.querySelectorAll(".cf-card").forEach(function (c) { c.classList.add("dragging"); });
         });
 
         window.addEventListener("pointermove", function (e) {
@@ -1867,7 +1881,21 @@
           lastY = e.clientY;
           var dx = lastX - startX;
           var dy = lastY - startY;
-          positionCoverflowCards(dx, dy < 0 ? dy : 0);
+
+          // Lock the gesture to its dominant axis. Vertical swipes belong to page scrolling.
+          if (!gestureAxis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+            gestureAxis = Math.abs(dy) > Math.abs(dx) ? "y" : "x";
+            if (gestureAxis === "y") {
+              dragging = false;
+              positionCoverflowCards(0, 0);
+              syncThemeToCurrentSlide();
+              restartCoverflowTimer();
+              return;
+            }
+            stage.querySelectorAll(".cf-card").forEach(function (c) { c.classList.add("dragging"); });
+          }
+          if (gestureAxis !== "x") return;
+          positionCoverflowCards(dx, 0);
 
           if (prefs.dynamicTheme && !manualThemeLocked && !prefs.customAccent) {
             var top = getTopFive();
@@ -1888,6 +1916,12 @@
           stage.querySelectorAll(".cf-card").forEach(function (c) { c.classList.remove("dragging"); });
           var dx = lastX - startX;
           var dy = lastY - startY;
+          if (gestureAxis !== "x") {
+            positionCoverflowCards(0, 0);
+            syncThemeToCurrentSlide();
+            restartCoverflowTimer();
+            return;
+          }
           var dt = Math.max(1, Date.now() - startTime);
           var vx = dx / dt;
           var vy = dy / dt;
@@ -2090,9 +2124,11 @@
         if (!box) return;
         box.innerHTML = "";
         if (!watchlist.length) {
-          box.innerHTML = '<div class="set-row"><div class="set-sub">Your watchlist is empty. Tap any card to add titles here.</div></div>';
+          document.body.classList.add("watchlist-empty");
+          box.innerHTML = '<div class="watchlist-empty-state"><div class="set-sub">Your watchlist is empty. Tap any card to add titles here.</div></div>';
           return;
         }
+        document.body.classList.remove("watchlist-empty");
         var grid = document.createElement("div");
         grid.className = "poster-grid";
         watchlist.forEach(function (id) {
@@ -2733,6 +2769,8 @@
 
       function switchView(viewName) {
         document.body.classList.toggle("home-view", viewName === "home");
+        document.body.classList.toggle("watchlist-view", viewName === "watchlist");
+        document.body.classList.remove("watchlist-empty");
         document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
         document.querySelectorAll(".nav-btn").forEach(function (b) { b.classList.toggle("active", b.dataset.nav === viewName); });
         requestAnimationFrame(updateNavIndicator);
@@ -2809,7 +2847,7 @@
         if (e.target === e.currentTarget) closeInlineModal();
       });
 
-      // Native Android Back button: close overlays first, then return to Home.
+      // Android system Back: close the topmost overlay, return to Home, then exit.
       window.smflixHandleBack = function () {
         var inline = document.getElementById("inlineModalBackdrop");
         var detail = document.getElementById("detailModalBackdrop");
@@ -2821,6 +2859,7 @@
         if (activeView && activeView.id !== "viewHome") { switchView("home"); return true; }
         return false;
       };
+      window.smflixBackReady = true;
 
       document.addEventListener("keydown", function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
