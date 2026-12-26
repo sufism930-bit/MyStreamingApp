@@ -26,6 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -63,8 +66,11 @@ private val SmflixColors = darkColorScheme(
 )
 
 class MainActivity : ComponentActivity() {
+    private var appLocked by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appLocked = SecureVault.hasAppPin(this)
 
         // Keep Android's system navigation area consistent with SMflix's OLED canvas.
         window.navigationBarColor = AndroidColor.rgb(5, 5, 7)
@@ -76,7 +82,7 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
 
-        setContent { MaterialTheme(colorScheme = SmflixColors.copy(primary = SmflixThemeState.accent)) { AppRoot() } }
+        setContent { MaterialTheme(colorScheme = SmflixColors.copy(primary = SmflixThemeState.accent)) { AppRoot(isLocked = appLocked, onUnlock = { appLocked = false }) } }
         lifecycleScope.launch {
             SmflixUiPreferences.refreshRate(this@MainActivity).collectLatest { preference ->
                 val requested = when (preference) { "60 Hz" -> 60f; "120 Hz" -> 120f; else -> 0f }
@@ -86,16 +92,26 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStop() {
+        super.onStop()
+        if (SecureVault.hasAppPin(this)) appLocked = true
+    }
 }
 
 data class NavItem(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 @Composable
-fun AppRoot() {
+fun AppRoot(isLocked: Boolean, onUnlock: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val onboardingComplete by ApiKeyManager.hasCompletedOnboarding(context).collectAsState(initial = false)
     val profileSetupComplete by ApiKeyManager.hasCompletedProfileSetup(context).collectAsState(initial = false)
+
+    if (isLocked) {
+        AppLockScreen(onUnlock = onUnlock)
+        return
+    }
 
     if (!onboardingComplete) {
         WelcomeScreen(onContinueAsGuest = {
