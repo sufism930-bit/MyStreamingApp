@@ -1,6 +1,7 @@
 package com.myapp.streamingapp
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.webkit.WebChromeClient
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
 import androidx.webkit.WebViewAssetLoader
 
 private const val APP_ASSET_HOST = "appassets.androidplatform.net"
@@ -24,12 +26,19 @@ private const val APP_ASSET_HOST = "appassets.androidplatform.net"
 @Composable
 fun SmflixPrototypeScreen(modifier: Modifier = Modifier) {
     var webView by remember { mutableStateOf<WebView?>(null) }
+    val context = LocalContext.current
 
-    BackHandler {
-        webView?.evaluateJavascript(
-            "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));",
-            null
-        )
+    BackHandler(enabled = true) {
+        val current = webView
+        if (current == null) {
+            (context as? Activity)?.finish()
+        } else {
+            current.evaluateJavascript(
+                "(function(){return !!(window.smflixHandleBack && window.smflixHandleBack());})()"
+            ) { handled ->
+                if (handled != "true") (context as? Activity)?.finish()
+            }
+        }
     }
 
     AndroidView(
@@ -42,6 +51,9 @@ fun SmflixPrototypeScreen(modifier: Modifier = Modifier) {
 
             WebView(context).apply {
                 setBackgroundColor(AndroidColor.rgb(5, 5, 7))
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = android.view.View.OVER_SCROLL_NEVER
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 // Load bundled content through WebViewAssetLoader, not the file:// origin.
