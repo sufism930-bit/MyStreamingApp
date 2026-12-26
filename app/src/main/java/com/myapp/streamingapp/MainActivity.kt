@@ -80,6 +80,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent { MaterialTheme(colorScheme = SmflixColors.copy(primary = SmflixThemeState.accent)) { AppRoot(isLocked = appLocked, onUnlock = { appLocked = false }) } }
+        lifecycleScope.launch { ApiKeyManager.migrateLegacyTmdbKey(this@MainActivity) }
+
         lifecycleScope.launch {
             SmflixUiPreferences.refreshRate(this@MainActivity).collectLatest { preference ->
                 val requested = when (preference) { "60 Hz" -> 60f; "120 Hz" -> 120f; else -> 0f }
