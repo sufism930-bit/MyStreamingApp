@@ -29,6 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.focusable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -66,6 +71,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        Surface(
+            modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(top = 10.dp, end = 12.dp),
+            color = Color(0xCC171319), shape = RoundedCornerShape(50),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = .18f)),
+            onClick = { catalogOpen = true }
+        ) {
+            Row(Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Filled.Search, contentDescription = "Open catalog")
+                Text("Catalog", color = Color.White, fontSize = 11.sp)
+            }
+        }
+        if (catalogOpen) {
+            CatalogDrawer(
+                onDismiss = { catalogOpen = false },
+                onSelect = { catalogOpen = false; navController.navigate("search") }
+            )
+        }
+        }
     }
 }
 
@@ -93,6 +116,7 @@ fun AppRoot() {
     }
 
     val navController: NavHostController = rememberNavController()
+    var catalogOpen by remember { mutableStateOf(false) }
     val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val accentHistory = remember { mutableListOf<Color>() }
     val navItems = if (language == "Hindi") listOf(
@@ -142,6 +166,13 @@ fun AppRoot() {
             }
         }
     ) { padding ->
+        Box(
+            Modifier.fillMaxSize()
+                .onPreviewKeyEvent { event ->
+                    if (event.key == Key.K && event.isCtrlPressed) { catalogOpen = !catalogOpen; true } else false
+                }
+                .focusable()
+        ) {
         NavHost(navController, startDestination = "home", modifier = Modifier.padding(padding)) {
             composable("home") { HomeScreen(
                 onOpenTmdbSettings = { navController.navigate("tmdb_settings") },
@@ -167,7 +198,16 @@ fun AppRoot() {
                 SettingsScreen(
                     onOpenTmdb = { navController.navigate("tmdb_settings") },
                     onManageProfiles = { navController.navigate("profiles") },
+                    onOpenSection = { navController.navigate("settings_detail/$it") },
                     activeProfileName = profiles.firstOrNull { it.id == activeProfileId }?.name ?: "My Profile"
+                )
+            }
+            composable("settings_detail/{section}") { entry ->
+                SettingsDetailScreen(
+                    section = entry.arguments?.getString("section") ?: "appearance",
+                    onBack = { navController.popBackStack() },
+                    onOpenTmdb = { navController.navigate("tmdb_settings") },
+                    onManageProfiles = { navController.navigate("profiles") }
                 )
             }
             composable("tmdb_settings") { TmdbSettingsScreen() }
