@@ -1,0 +1,2582 @@
+<!DOCTYPE html>
+<html lang="en" data-profile="cinema" data-surface="oled">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SMflix — Liquid Glass Dual-Profile Vault</title>
+  <style>
+    /* =====================================================================
+       SMFLIX — OLED BLACK LIQUID GLASS DESIGN TOKENS
+       Static backdrop-filter on glass surfaces for smooth 60/90/120Hz GPU.
+       ===================================================================== */
+    :root {
+      --bg: #050507;
+      --surface-elevated: rgba(18, 18, 24, 0.72);
+      --glass-panel: rgba(20, 20, 28, 0.56);
+      --glass-strong: rgba(14, 14, 22, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-highlight: rgba(255, 255, 255, 0.18);
+      --text: #f5f5f7;
+      --muted: rgba(245, 245, 247, 0.62);
+      --accent: #ff6b2b;
+      --accent-soft: rgba(255, 107, 43, 0.18);
+      --accent-glow: rgba(255, 107, 43, 0.34);
+      --accent-border: rgba(255, 107, 43, 0.45);
+      --aurora-1: #ff6b2b;
+      --aurora-2: #7c1d34;
+      --aurora-3: #f2a7b8;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+    }
+
+    html[data-surface="charcoal"],
+    body[data-surface="charcoal"] {
+      --bg: #111116;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      transition: background-color 0.6s var(--ease-out);
+    }
+
+    body.reduce-motion * {
+      animation: none !important;
+      transition-duration: 0.01ms !important;
+    }
+
+    /* Ambient Drifting Aurora Mesh Orbs */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.34;
+      will-change: transform;
+      transition: background-color 0.7s var(--ease-out), opacity 0.7s var(--ease-out);
+    }
+
+    .orb-1 {
+      width: 58vw;
+      height: 58vw;
+      max-width: 560px;
+      max-height: 560px;
+      top: -18%;
+      left: -12%;
+      background: var(--aurora-1);
+      animation: drift1 18s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 52vw;
+      height: 52vw;
+      max-width: 500px;
+      max-height: 500px;
+      top: 12%;
+      right: -18%;
+      background: var(--aurora-2);
+      animation: drift2 22s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 48vw;
+      height: 48vw;
+      max-width: 460px;
+      max-height: 460px;
+      bottom: -16%;
+      left: 20%;
+      background: var(--aurora-3);
+      opacity: 0.22;
+      animation: drift3 25s ease-in-out infinite alternate;
+    }
+
+    @keyframes drift1 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(10vw, 6vh, 0) scale(1.12); }
+    }
+    @keyframes drift2 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-12vw, 10vh, 0) scale(1.08); }
+    }
+    @keyframes drift3 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(8vw, -8vh, 0) scale(1.14); }
+    }
+
+    /* App Shell with Depth-of-Field Recess */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 0 16px 120px;
+      max-width: 1200px;
+      margin: 0 auto;
+      transition: transform 0.38s var(--ease-spring), filter 0.38s var(--ease-spring), opacity 0.38s var(--ease-spring);
+    }
+
+    body.modal-open .app-shell {
+      transform: scale(0.95) translate3d(0, 0, 0);
+      filter: blur(12px);
+      opacity: 0.72;
+    }
+
+    /* Top Header */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      margin: 10px -4px 14px;
+      border-radius: 999px;
+      background: var(--glass-panel);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 12px 32px rgba(0, 0, 0, 0.35);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      backdrop-filter: blur(22px) saturate(160%);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .brand-wordmark {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .profile-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--glass-border);
+      gap: 2px;
+    }
+
+    .profile-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.28s var(--ease-out), color 0.28s var(--ease-out);
+    }
+
+    .profile-btn.active {
+      background: var(--accent);
+      color: #09090b;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .search-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .search-trigger kbd {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+    }
+
+    @media (max-width: 520px) {
+      .search-trigger kbd, .search-label { display: none; }
+      .profile-btn { padding: 6px 9px; font-size: 11px; }
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Top 5 3-Card Coverflow Carousel */
+    .coverflow-section {
+      position: relative;
+      margin: 6px 0 24px;
+      padding: 14px 0 18px;
+      touch-action: pan-y;
+      user-select: none;
+    }
+
+    .coverflow-stage {
+      position: relative;
+      height: 310px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .coverflow-stage { height: 370px; }
+    }
+
+    .cf-card {
+      position: absolute;
+      width: 210px;
+      height: 292px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+      will-change: transform, opacity;
+      transition: transform 0.55s var(--ease-spring), opacity 0.45s var(--ease-out), border-color 0.4s var(--ease-out);
+      background: #121218;
+    }
+
+    @media (min-width: 768px) {
+      .cf-card { width: 256px; height: 348px; }
+    }
+
+    .cf-card.dragging {
+      transition: none !important;
+    }
+
+    .cf-art {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .cf-rank {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+
+    .cf-info {
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .cf-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    body[data-profile="cinema"] .cf-title {
+      font-family: var(--font-serif);
+    }
+
+    .cf-meta {
+      margin: 5px 0 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .cf-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-accent {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #09090b;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px var(--accent-glow);
+      transition: transform 0.2s var(--ease-out), background-color 0.4s var(--ease-out);
+    }
+
+    .btn-accent:active { transform: scale(0.96); }
+
+    .btn-glass {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      transition: transform 0.2s var(--ease-out), border-color 0.3s var(--ease-out);
+    }
+
+    .btn-glass:active { transform: scale(0.96); }
+
+    .cf-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 14px;
+    }
+
+    .cf-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.24);
+      cursor: pointer;
+      transition: width 0.3s var(--ease-out), background-color 0.3s var(--ease-out);
+    }
+
+    .cf-dot.active {
+      width: 24px;
+      background: var(--accent);
+    }
+
+    /* Section Headers */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 26px 0 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    body[data-profile="cinema"] .section-head h2 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+    }
+
+    .subtle-link {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    /* Horizontal Poster Row */
+    .poster-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 4px 2px 12px;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .poster-row::-webkit-scrollbar { display: none; }
+
+    .card {
+      position: relative;
+      flex: 0 0 auto;
+      width: 142px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--glass-panel);
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+    }
+
+    .card:hover {
+      transform: translate3d(0, -4px, 0);
+      border-color: var(--accent-border);
+    }
+
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      position: relative;
+    }
+
+    body.wide-cards .card { width: 224px; }
+    body.wide-cards .card-thumb { aspect-ratio: 16 / 9; }
+
+    .card-badge {
+      align-self: flex-start;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    .card-body {
+      padding: 9px 10px 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Chips Strip (Formats & Genres) */
+    .chip-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 10px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .chip-strip::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-panel);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      transition: background-color 0.25s var(--ease-out), border-color 0.25s var(--ease-out), color 0.25s var(--ease-out);
+    }
+
+    .chip.active,
+    .chip:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #fff;
+    }
+
+    /* Vertical Folder Layout (Years & Universes) */
+    .folder-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .folder-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-panel);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      transition: transform 0.22s var(--ease-out), border-color 0.25s var(--ease-out), background-color 0.25s var(--ease-out);
+    }
+
+    .folder-card:hover {
+      transform: translate3d(4px, 0, 0);
+      border-color: var(--accent-border);
+      background: rgba(28, 28, 38, 0.72);
+    }
+
+    .folder-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .folder-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    .folder-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .folder-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Poster Grid (Watchlist & Catalog) */
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 12px;
+    }
+    .poster-grid .card { width: 100%; }
+
+    .list-view {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--glass-panel);
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+    }
+
+    /* Floating Reset Theme Pill */
+    .reset-theme-pill {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      z-index: 60;
+      transform: translate3d(-50%, 16px, 0);
+      opacity: 0;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      background: var(--glass-strong);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(22px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+    }
+
+    .reset-theme-pill.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    /* Floating 3-Item Bottom Glass Pill Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translate3d(-50%, 0, 0);
+      z-index: 65;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 18px 42px rgba(0, 0, 0, 0.65);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      backdrop-filter: blur(26px) saturate(180%);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.25s var(--ease-out), color 0.25s var(--ease-out);
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: #09090b;
+      box-shadow: 0 6px 18px var(--accent-glow);
+    }
+
+    /* Anime Zoom-to-Screen Frosted Glass Detail Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(4, 4, 8, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s var(--ease-out);
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 26px;
+      border: 1px solid var(--accent-border);
+      background: rgba(18, 16, 26, 0.78);
+      -webkit-backdrop-filter: blur(34px) saturate(180%);
+      backdrop-filter: blur(34px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 32px 80px rgba(0, 0, 0, 0.75);
+      transform: scale(0.72) translate3d(0, 20px, 0);
+      opacity: 0;
+      transition: transform 0.36s var(--ease-spring), opacity 0.26s var(--ease-out);
+      will-change: transform, opacity;
+      touch-action: pan-y;
+    }
+
+    .modal-backdrop.open .modal-sheet {
+      transform: scale(1) translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    .modal-sheet.dragging {
+      transition: none !important;
+    }
+
+    .modal-hero {
+      height: 190px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .modal-close {
+      align-self: flex-end;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(0, 0, 0, 0.45);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .modal-content {
+      padding: 18px 20px 22px;
+    }
+
+    /* Slide-Over Ctrl+K Catalog Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(4, 4, 8, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s var(--ease-out);
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(94vw, 520px);
+      z-index: 115;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 16px 24px;
+      background: rgba(12, 12, 18, 0.84);
+      border-left: 1px solid var(--glass-border);
+      -webkit-backdrop-filter: blur(30px) saturate(170%);
+      backdrop-filter: blur(30px) saturate(170%);
+      transform: translate3d(100%, 0, 0);
+      transition: transform 0.34s var(--ease-spring);
+      will-change: transform;
+    }
+
+    .drawer-panel.open {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .drawer-panel.dragging {
+      transition: none !important;
+    }
+
+    .drawer-search {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .drawer-search:focus {
+      border-color: var(--accent-border);
+    }
+
+    .drawer-results {
+      flex: 1;
+      overflow-y: auto;
+      margin-top: 12px;
+      padding-right: 2px;
+    }
+
+    /* Settings Section */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .set-cat-card {
+      text-align: left;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-panel);
+      color: var(--text);
+      cursor: pointer;
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      transition: transform 0.2s var(--ease-out), border-color 0.25s var(--ease-out);
+    }
+
+    .set-cat-card:hover {
+      transform: translate3d(0, -2px, 0);
+      border-color: var(--accent-border);
+    }
+
+    .set-cat-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    .set-cat-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-panel);
+      margin-bottom: 9px;
+      flex-wrap: wrap;
+    }
+
+    .set-label {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .set-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.22s var(--ease-out);
+    }
+
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.22s var(--ease-out);
+    }
+
+    .toggle.on {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .toggle.on::after {
+      transform: translate3d(20px, 0, 0);
+      background: #09090b;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--glass-border);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #09090b;
+    }
+
+    .set-select,
+    .set-input,
+    .set-textarea {
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(10, 10, 16, 0.85);
+      color: var(--text);
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .set-textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      margin-top: 8px;
+    }
+
+    .set-color {
+      width: 34px;
+      height: 28px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .badge-soon {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    .storage-bar-wrap {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .storage-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .faq-item {
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-panel);
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .faq-q {
+      width: 100%;
+      padding: 13px 15px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .faq-a {
+      display: none;
+      padding: 0 15px 13px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .faq-item.open .faq-a { display: block; }
+
+    .inline-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 220;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(4, 4, 8, 0.72);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+    }
+
+    .inline-modal-backdrop.open { display: flex; }
+
+    .inline-modal-card {
+      width: 100%;
+      max-width: 380px;
+      padding: 20px;
+      border-radius: 22px;
+      border: 1px solid var(--accent-border);
+      background: var(--glass-strong);
+      color: var(--text);
+    }
+
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translate3d(-50%, -12px, 0);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 300;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--accent-border);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
+      transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+  </style>
+</head>
+<body data-profile="cinema" data-surface="oled">
+  <!-- Ambient Drifting Aurora Mesh -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell" id="appShell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand" id="brandHomeBtn" title="SMflix Home">
+        <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="smGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7c1d34" />
+              <stop offset="55%" stop-color="#c94b72" />
+              <stop offset="100%" stop-color="#f2a7b8" />
+            </linearGradient>
+          </defs>
+          <path d="M46 16C46 10 38 7 30 8C20 9 14 15 14 22C14 31 28 31 36 33C44 35 50 38 50 45C50 53 41 58 29 57C20 56 14 51 14 45" stroke="url(#smGrad)" stroke-width="10" stroke-linecap="round" />
+          <path d="M20 22C24 27 32 28 38 30" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+        <span class="brand-wordmark">SMflix</span>
+      </div>
+
+      <div class="profile-pill" role="tablist" aria-label="Profile Switcher">
+        <button type="button" class="profile-btn active" data-switch-profile="cinema">Cinema</button>
+        <button type="button" class="profile-btn" data-switch-profile="anime">Anime &amp; Toons</button>
+      </div>
+
+      <button type="button" class="search-trigger" id="openSearchBtn" aria-label="Open Catalog Search">
+        <span>Search</span>
+        <span class="search-label">Vault</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+    </header>
+
+    <!-- HOME VIEW -->
+    <main class="view active" id="viewHome">
+      <section class="coverflow-section" id="coverflowSection">
+        <div class="coverflow-stage" id="coverflowStage"></div>
+        <div class="cf-info">
+          <h1 class="cf-title" id="cfTitle">Loading...</h1>
+          <p class="cf-meta" id="cfMeta"></p>
+          <div class="cf-actions">
+            <button type="button" class="btn-accent" id="cfOpenBtn">View Details</button>
+            <button type="button" class="btn-glass" id="cfWatchBtn">+ Watchlist</button>
+          </div>
+          <div class="cf-dots" id="cfDots"></div>
+        </div>
+      </section>
+
+      <div id="homeContent"></div>
+    </main>
+
+    <!-- WATCHLIST VIEW -->
+    <main class="view" id="viewWatchlist">
+      <div class="section-head">
+        <h2>Your Watchlist</h2>
+        <button type="button" class="subtle-link" id="clearWatchlistBtn">Clear All</button>
+      </div>
+      <div id="watchlistContent"></div>
+    </main>
+
+    <!-- SETTINGS VIEW -->
+    <main class="view" id="viewSettings">
+      <div id="settingsRoot"></div>
+    </main>
+  </div>
+
+  <!-- Floating Reset Theme Pill -->
+  <button type="button" class="reset-theme-pill" id="resetThemePill">
+    <span>↺ Reset theme</span>
+  </button>
+
+  <!-- Floating Bottom 3-Item Glass Pill Nav -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button type="button" class="nav-btn active" data-nav="home">Home</button>
+    <button type="button" class="nav-btn" data-nav="watchlist">Watchlist</button>
+    <button type="button" class="nav-btn" data-nav="settings">Settings</button>
+  </nav>
+
+  <!-- Anime Zoom-to-Screen Frosted Glass Detail Modal -->
+  <div class="modal-backdrop" id="detailModalBackdrop">
+    <div class="modal-sheet" id="detailModalSheet">
+      <div class="modal-hero" id="modalHero">
+        <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close">✕</button>
+        <div>
+          <span class="card-badge" id="modalBadge"></span>
+          <h2 id="modalTitle" style="margin:8px 0 4px; font-size:24px;"></h2>
+          <div id="modalMeta" style="font-size:12.5px; color:rgba(255,255,255,0.8);"></div>
+        </div>
+      </div>
+      <div class="modal-content">
+        <p id="modalDesc" style="margin:0 0 16px; font-size:13.5px; line-height:1.6; color:var(--muted);"></p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn-accent" id="modalWatchBtn">+ Watchlist</button>
+          <button type="button" class="btn-glass" id="modalBackBtn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-over Ctrl+K Catalog & Search Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer-panel" id="drawerPanel" aria-label="Catalog Search Drawer">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+      <strong style="font-size:16px;" id="drawerHeading">Catalog &amp; Search</strong>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="seg-btn active" id="drawerGridBtn">Grid</button>
+        <button type="button" class="seg-btn" id="drawerListBtn">List</button>
+        <button type="button" class="modal-close" id="drawerCloseBtn" aria-label="Close Drawer">✕</button>
+      </div>
+    </div>
+    <input type="text" class="drawer-search" id="drawerSearchInput" placeholder="Search movies, series, anime, genres, universes..." />
+    <div class="drawer-results" id="drawerResults"></div>
+  </aside>
+
+  <!-- Inline Action Modal (Sign In / PIN / Reset Confirmation / Info) -->
+  <div class="inline-modal-backdrop" id="inlineModalBackdrop">
+    <div class="inline-modal-card" id="inlineModalCard"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      "use strict";
+
+      /* ==================== SAFE STORAGE HELPERS ==================== */
+      function safeReadLS(key, fallback) {
+        try {
+          var raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeWriteLS(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
+
+      /* ==================== COLOR MATH HELPERS ==================== */
+      function hexToRgb(hex) {
+        var clean = String(hex || "#ff6b2b").replace("#", "").trim();
+        if (clean.length === 3) {
+          clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+        }
+        var num = parseInt(clean, 16);
+        if (isNaN(num)) return { r: 255, g: 107, b: 43 };
+        return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+      }
+
+      function rgbToHex(r, g, b) {
+        function toH(n) {
+          var s = Math.max(0, Math.min(255, Math.round(n))).toString(16);
+          return s.length === 1 ? "0" + s : s;
+        }
+        return "#" + toH(r) + toH(g) + toH(b);
+      }
+
+      function lerpHex(hexA, hexB, t) {
+        var a = hexToRgb(hexA);
+        var b = hexToRgb(hexB);
+        var clamped = Math.max(0, Math.min(1, t));
+        return rgbToHex(
+          a.r + (b.r - a.r) * clamped,
+          a.g + (b.g - a.g) * clamped,
+          a.b + (b.b - a.b) * clamped
+        );
+      }
+
+      function rgbaFromHex(hex, alpha) {
+        var c = hexToRgb(hex);
+        return "rgba(" + c.r + ", " + c.g + ", " + c.b + ", " + alpha + ")";
+      }
+
+      /* ==================== CATALOG DATA ==================== */
+      var CATALOG = [
+        // Cinema — Movies & Series
+        { id: "c1", profile: "cinema", type: "Movie", title: "Dune: Messiah", year: "2026", rating: "9.1", accent: "#ff6b2b", grad: "linear-gradient(155deg,#ff6b2b,#2a120a)", desc: "Paul Atreides confronts the consequences of his holy war across the shifting sands of Arrakis.", universe: "Dune", genre: "Sci-Fi" },
+        { id: "c2", profile: "cinema", type: "Movie", title: "The Batman Part II", year: "2026", rating: "8.9", accent: "#dc2626", grad: "linear-gradient(155deg,#dc2626,#0c0d14)", desc: "Bruce Wayne navigates a frozen, corrupt Gotham as a new syndicate emerges from the shadows.", universe: "DC", genre: "Action" },
+        { id: "c3", profile: "cinema", type: "Series", title: "House of the Dragon S3", year: "2026", rating: "8.8", accent: "#eab308", grad: "linear-gradient(155deg,#b45309,#18120a)", desc: "The Dance of the Dragons intensifies as Westeros fractures beneath fire and blood.", universe: "Game of Thrones", genre: "Drama" },
+        { id: "c4", profile: "cinema", type: "Movie", title: "Avatar: Fire and Ash", year: "2026", rating: "8.7", accent: "#06b6d4", grad: "linear-gradient(155deg,#0891b2,#08151d)", desc: "Jake Sully and Neytiri encounter the volcanic Ash People deep within Pandora.", universe: "Avatar", genre: "Adventure" },
+        { id: "c5", profile: "cinema", type: "Series", title: "The Boys S5", year: "2026", rating: "9.0", accent: "#8b5cf6", grad: "linear-gradient(155deg,#6d28d9,#120b1f)", desc: "The final showdown between the Boys and Homelander pushes the world to the brink.", universe: "The Boys", genre: "Thriller" },
+        { id: "c6", profile: "cinema", type: "Movie", title: "Avengers: Doomsday", year: "2026", rating: "9.2", accent: "#3b82f6", grad: "linear-gradient(155deg,#1d4ed8,#0b1024)", desc: "Heroes across the multiverse assemble to face Doctor Doom.", universe: "Marvel", genre: "Sci-Fi" },
+        { id: "c7", profile: "cinema", type: "K-Drama", title: "Moving S2", year: "2026", rating: "8.9", accent: "#10b981", grad: "linear-gradient(155deg,#047857,#071b16)", desc: "Gifted teenagers and their parents protect their secrets from global agencies.", universe: "K-Drama Originals", genre: "Action" },
+        { id: "c8", profile: "cinema", type: "Movie", title: "Interstellar Odyssey", year: "2026", rating: "9.3", accent: "#f97316", grad: "linear-gradient(155deg,#c2410c,#110c0a)", desc: "A deep-space voyage beyond the event horizon searching for humanity's next home.", universe: "Sci-Fi Vault", genre: "Sci-Fi" },
+        { id: "c9", profile: "cinema", type: "Series", title: "Breaking Bad: El Paso", year: "2025", rating: "8.6", accent: "#22c55e", grad: "linear-gradient(155deg,#15803d,#091910)", desc: "A taut crime chronicle exploring the aftermath along the desert border.", universe: "Breaking Bad", genre: "Drama" },
+        { id: "c10", profile: "cinema", type: "Movie", title: "John Wick: Chapter 5", year: "2026", rating: "8.8", accent: "#f43f5e", grad: "linear-gradient(155deg,#be123c,#190911)", desc: "The High Table's reckoning reaches Tokyo, Paris, and New York.", universe: "John Wick", genre: "Action" },
+
+        // Anime & Toons
+        { id: "a1", profile: "anime", type: "Anime", format: "TV", title: "Jujutsu Kaisen S3", year: "2026", rating: "9.4", accent: "#f2a7b8", grad: "linear-gradient(155deg,#be185d,#15091a)", desc: "The Culling Game begins as sorcerers clash in deadly cursed colonies.", universe: "Jujutsu Kaisen", genre: "Action" },
+        { id: "a2", profile: "anime", type: "Anime", format: "Movie", title: "Demon Slayer: Infinity Castle", year: "2026", rating: "9.5", accent: "#a855f7", grad: "linear-gradient(155deg,#7e22ce,#120a1f)", desc: "The Hashira descend into Muzan's shifting fortress for the ultimate battle.", universe: "Demon Slayer", genre: "Fantasy" },
+        { id: "a3", profile: "anime", type: "Anime", format: "TV", title: "One Piece: Elbaf", year: "2026", rating: "9.3", accent: "#06b6d4", grad: "linear-gradient(155deg,#0891b2,#071620)", desc: "The Straw Hats finally reach the legendary island of the giants.", universe: "One Piece", genre: "Adventure" },
+        { id: "a4", profile: "anime", type: "Anime", format: "TV", title: "Solo Leveling S2", year: "2025", rating: "9.2", accent: "#3b82f6", grad: "linear-gradient(155deg,#1d4ed8,#090d22)", desc: "Sung Jinwoo commands his shadow army into S-rank gates.", universe: "Solo Leveling", genre: "Action" },
+        { id: "a5", profile: "anime", type: "Anime", format: "Movie", title: "Chainsaw Man: Reze Arc", year: "2025", rating: "9.1", accent: "#f43f5e", grad: "linear-gradient(155deg,#e11d48,#1a0a10)", desc: "Denji meets a mysterious cafe girl whose secret turns Tokyo upside down.", universe: "Chainsaw Man", genre: "Psychological" },
+        { id: "a6", profile: "anime", type: "Anime", format: "TV", title: "Spy × Family S3", year: "2026", rating: "8.9", accent: "#ec4899", grad: "linear-gradient(155deg,#db2777,#1b0a17)", desc: "Loid, Yor, and Anya juggle espionage and school life in Ostania.", universe: "Spy × Family", genre: "Comedy" },
+        { id: "a7", profile: "anime", type: "Anime", format: "TV", title: "Attack on Titan: Echoes", year: "2024", rating: "9.0", accent: "#f59e0b", grad: "linear-gradient(155deg,#b45309,#181108)", desc: "A commemorative anthology revisiting the Survey Corps' pivotal battles.", universe: "Attack on Titan", genre: "Drama" },
+        { id: "a8", profile: "anime", type: "Cartoon", format: "Special", title: "Arcane: Piltover Tales", year: "2026", rating: "9.2", accent: "#22d3ee", grad: "linear-gradient(155deg,#0e7490,#08151d)", desc: "Stylized animated vignettes spanning Piltover and the Undercity.", universe: "Arcane", genre: "Sci-Fi" },
+        { id: "a9", profile: "anime", type: "Anime", format: "OVA", title: "Frieren: Beyond Journey", year: "2025", rating: "9.3", accent: "#10b981", grad: "linear-gradient(155deg,#059669,#071914)", desc: "Frieren reflects on mortality, friendship, and quiet magic.", universe: "Frieren", genre: "Slice of Life" },
+        { id: "a10", profile: "anime", type: "Anime", format: "TV Short", title: "Dandadan S2", year: "2027", rating: "8.8", accent: "#fb7185", grad: "linear-gradient(155deg,#e11d48,#1a0c12)", desc: "Ghosts, aliens, and high-speed supernatural chaos collide.", universe: "Dandadan", genre: "Supernatural" }
+      ];
+
+      var ANIME_FORMATS = ["TV", "TV Short", "Movie", "OVA", "ONA", "Special", "Music"];
+      var ANIME_GENRES = [
+        "Action", "Adventure", "Comedy", "Drama", "Fantasy",
+        "Horror", "Mystery", "Psychological", "Romance", "Sci-Fi",
+        "Slice of Life", "Sports", "Supernatural", "Thriller", "Mecha",
+        "Music", "Historical", "School", "Mahou Shoujo", "Isekai"
+      ];
+      var ANIME_YEARS = [2024, 2025, 2026, 2027];
+      var MOVIE_UNIVERSES = ["Marvel", "DC", "Star Wars", "Harry Potter", "MonsterVerse", "Fast & Furious", "Jurassic Park", "Dune", "Avatar", "John Wick", "The Matrix", "Lord of the Rings"];
+      var SERIES_UNIVERSES = ["Game of Thrones", "Breaking Bad", "The Boys", "The Witcher", "Stranger Things", "Star Trek", "The Walking Dead", "Yellowstone"];
+      var ANIME_UNIVERSES = ["Jujutsu Kaisen", "Demon Slayer", "One Piece", "Naruto", "Dragon Ball", "Bleach", "Attack on Titan", "Chainsaw Man", "Spy × Family", "Hunter × Hunter", "Fullmetal Alchemist", "Evangelion"];
+
+      var SETTINGS_CATEGORIES = [
+        { id: "account", icon: "👤", title: "Account & Profiles", desc: "Manage, add, edit, delete profiles, Kids mode & local sign-in" },
+        { id: "appearance", icon: "🎨", title: "Appearance & Personalization", desc: "OLED/Charcoal, Dynamic Theme, accents, 90Hz/120Hz & ratio" },
+        { id: "playback", icon: "▶️", title: "Playback Settings", desc: "Quality Auto–4K, audio, subtitles, auto-play & speed" },
+        { id: "downloads", icon: "💾", title: "Downloads & Storage", desc: "Real localStorage meter, cache clear & offline options" },
+        { id: "privacy", icon: "🔒", title: "Privacy & Security", desc: "4-digit App Lock PIN, parental controls & history clearing" },
+        { id: "api", icon: "🔌", title: "API & Integrations", desc: "TMDB, MDBList, AniList, TVmaze & manifest.json add-ons" },
+        { id: "notifications", icon: "🔔", title: "Notifications", desc: "Episode, movie, anime, watchlist & app update toggles" },
+        { id: "backup", icon: "🗂️", title: "Backup & Data", desc: "JSON backup/restore, watchlist export/import & reset" },
+        { id: "about", icon: "ℹ️", title: "Help & About", desc: "Version, FAQs, feedback form, licenses & policies" }
+      ];
+
+      /* ==================== STATE & PERSISTENCE ==================== */
+      var LS_PREFS = "smflix_clean_prefs_v1";
+      var LS_WATCH = "smflix_clean_watch_v1";
+      var LS_CACHE = "smflix_clean_cache_v1";
+      var LS_SEARCH_HIST = "smflix_clean_search_hist_v1";
+      var LS_WATCH_HIST = "smflix_clean_watch_hist_v1";
+      var LS_FEEDBACK = "smflix_clean_feedback_v1";
+
+      var DEFAULT_PROFILES = [
+        { id: "cinema", name: "Cinema", avatar: "🎬", mode: "cinema", kids: false },
+        { id: "anime", name: "Anime & Toons", avatar: "✨", mode: "anime", kids: false }
+      ];
+
+      var DEFAULT_PREFS = {
+        profile: "cinema",
+        activeProfileId: "cinema",
+        profiles: DEFAULT_PROFILES.slice(),
+        accountSignedIn: false,
+        accountEmail: "",
+        surface: "oled",
+        dynamicTheme: true,
+        movieAccent: "#ff6b2b",
+        seriesAccent: "#dc2626",
+        animeAccent: "#f2a7b8",
+        yearsAccent: "#06b6d4",
+        customAccent: "",
+        posterStyle: "portrait",
+        reduceMotion: false,
+        refreshRate: "auto",
+        quality: "1080p",
+        audioLang: "English",
+        subLang: "English",
+        subSize: 16,
+        subStyle: "Drop Shadow",
+        autoplay: true,
+        autoplayPreviews: true,
+        skipIntro: true,
+        playbackSpeed: "1x",
+        rememberPosition: true,
+        aspectRatio: "Fit",
+        downloadQuality: "720p",
+        wifiOnly: true,
+        autoDeleteWatched: false,
+        appLockPin: "",
+        profilePinEnabled: false,
+        parentalControls: false,
+        ageRating: "18+",
+        hideActivity: false,
+        tmdbKey: "",
+        mdblistKey: "",
+        anilistEnabled: true,
+        tvmazeEnabled: true,
+        addons: [],
+        notificationsEnabled: true,
+        notifEpisodes: true,
+        notifReleases: true,
+        notifAnime: true,
+        notifWatchlist: true,
+        notifAppUpdates: true
+      };
+
+      var prefs = Object.assign({}, DEFAULT_PREFS, safeReadLS(LS_PREFS, {}));
+      if (!Array.isArray(prefs.profiles) || !prefs.profiles.length) {
+        prefs.profiles = DEFAULT_PROFILES.slice();
+      }
+      if (!Array.isArray(prefs.addons)) prefs.addons = [];
+      var watchlist = safeReadLS(LS_WATCH, []);
+      if (!Array.isArray(watchlist)) watchlist = [];
+
+      var cfIndex = 0;
+      var cfTimer = null;
+      var manualThemeLocked = false;
+      var activeModalItem = null;
+      var drawerMode = "grid";
+      var currentSettingsCat = null;
+      var editingProfileId = null;
+      var newProfileAvatar = "🍿";
+      var toastTimer = null;
+
+      function savePrefs() { safeWriteLS(LS_PREFS, prefs); }
+      function saveWatch() { safeWriteLS(LS_WATCH, watchlist); }
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove("show");
+        }, 2000);
+      }
+
+      /* ==================== THEME ENGINE ==================== */
+      function setRootAccent(hex) {
+        var safeHex = hex || "#ff6b2b";
+        var root = document.documentElement.style;
+        root.setProperty("--accent", safeHex);
+        root.setProperty("--accent-soft", rgbaFromHex(safeHex, 0.2));
+        root.setProperty("--accent-glow", rgbaFromHex(safeHex, 0.36));
+        root.setProperty("--accent-border", rgbaFromHex(safeHex, 0.48));
+        root.setProperty("--aurora-1", safeHex);
+        root.setProperty("--aurora-2", prefs.profile === "anime" ? "#4f46e5" : "#7c1d34");
+        root.setProperty("--aurora-3", prefs.profile === "anime" ? "#06b6d4" : lerpHex(safeHex, "#f2a7b8", 0.55));
+      }
+
+      function getProfileItems() {
+        return CATALOG.filter(function (item) {
+          return item.profile === prefs.profile;
+        });
+      }
+
+      function getTopFive() {
+        return getProfileItems().slice(0, 5);
+      }
+
+      function updateResetPill() {
+        var pill = document.getElementById("resetThemePill");
+        if (!pill) return;
+        pill.classList.toggle("visible", manualThemeLocked);
+      }
+
+      function applyThemeColor(hex, isManual) {
+        if (!prefs.dynamicTheme && !isManual) return;
+        setRootAccent(hex);
+        if (isManual) {
+          manualThemeLocked = true;
+          updateResetPill();
+        }
+      }
+
+      function syncThemeToCurrentSlide() {
+        manualThemeLocked = false;
+        updateResetPill();
+        if (prefs.customAccent) {
+          setRootAccent(prefs.customAccent);
+          return;
+        }
+        var top = getTopFive();
+        var active = top[cfIndex % Math.max(1, top.length)];
+        var fallback = prefs.profile === "anime" ? prefs.animeAccent : prefs.movieAccent;
+        setRootAccent(active ? active.accent : fallback);
+      }
+
+      function applyProfile(profileName, notify) {
+        prefs.profile = profileName === "anime" ? "anime" : "cinema";
+        savePrefs();
+        document.documentElement.setAttribute("data-profile", prefs.profile);
+        document.body.setAttribute("data-profile", prefs.profile);
+        document.documentElement.setAttribute("data-surface", prefs.surface || "oled");
+        document.body.setAttribute("data-surface", prefs.surface || "oled");
+        document.body.classList.toggle("wide-cards", prefs.posterStyle === "widescreen");
+        document.body.classList.toggle("reduce-motion", Boolean(prefs.reduceMotion));
+
+        document.querySelectorAll("[data-switch-profile]").forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.switchProfile === prefs.profile);
+        });
+
+        cfIndex = 0;
+        syncThemeToCurrentSlide();
+        renderHome();
+        restartCoverflowTimer();
+        if (notify) {
+          showToast(prefs.profile === "anime" ? "Anime & Toons Profile" : "Cinema Profile");
+        }
+      }
+
+      /* ==================== WATCHLIST HELPERS ==================== */
+      function isInWatchlist(id) {
+        return watchlist.indexOf(id) !== -1;
+      }
+
+      function toggleWatchlist(id) {
+        var idx = watchlist.indexOf(id);
+        if (idx === -1) {
+          watchlist.push(id);
+          showToast("Added to Watchlist");
+        } else {
+          watchlist.splice(idx, 1);
+          showToast("Removed from Watchlist");
+        }
+        saveWatch();
+        updateCoverflowMeta();
+        if (activeModalItem && activeModalItem.id === id) {
+          var mBtn = document.getElementById("modalWatchBtn");
+          if (mBtn) mBtn.textContent = isInWatchlist(id) ? "✓ In Watchlist" : "+ Watchlist";
+        }
+        renderWatchlist();
+      }
+
+      /* ==================== COVERFLOW CAROUSEL ==================== */
+      function updateCoverflowMeta() {
+        var top = getTopFive();
+        var item = top[cfIndex % Math.max(1, top.length)];
+        if (!item) return;
+        var titleEl = document.getElementById("cfTitle");
+        var metaEl = document.getElementById("cfMeta");
+        var wBtn = document.getElementById("cfWatchBtn");
+        if (titleEl) titleEl.textContent = item.title;
+        if (metaEl) metaEl.textContent = item.year + " · " + item.type + " · ★ " + item.rating;
+        if (wBtn) wBtn.textContent = isInWatchlist(item.id) ? "✓ In Watchlist" : "+ Watchlist";
+
+        document.querySelectorAll(".cf-dot").forEach(function (d, i) {
+          d.classList.toggle("active", i === cfIndex);
+        });
+      }
+
+      function positionCoverflowCards(dragX, dragY) {
+        var cards = document.querySelectorAll(".cf-card");
+        var total = cards.length;
+        if (!total) return;
+        var dx = dragX || 0;
+        var dy = dragY || 0;
+
+        cards.forEach(function (card, i) {
+          var offset = i - cfIndex;
+          if (offset > total / 2) offset -= total;
+          if (offset < -total / 2) offset += total;
+
+          if (Math.abs(offset) <= 1) {
+            var baseX = offset * 155;
+            var tx = baseX + dx * (offset === 0 ? 1 : 0.45);
+            var ty = offset === 0 ? dy * 0.45 : Math.abs(offset) * 14;
+            var scale = offset === 0 ? 1 - Math.min(0.1, Math.abs(dx) / 900) : 0.84;
+            var rot = offset * 8 + dx * 0.025;
+            card.style.opacity = offset === 0 ? "1" : "0.62";
+            card.style.zIndex = offset === 0 ? "10" : "5";
+            card.style.transform = "translate3d(" + tx + "px, " + ty + "px, 0) scale(" + scale + ") rotate(" + rot + "deg)";
+            card.style.pointerEvents = "auto";
+          } else {
+            card.style.opacity = "0";
+            card.style.zIndex = "1";
+            card.style.transform = "translate3d(" + (offset > 0 ? 320 : -320) + "px, 24px, 0) scale(0.7)";
+            card.style.pointerEvents = "none";
+          }
+        });
+      }
+
+      function renderCoverflow() {
+        var stage = document.getElementById("coverflowStage");
+        var dots = document.getElementById("cfDots");
+        if (!stage || !dots) return;
+
+        var top = getTopFive();
+        stage.innerHTML = "";
+        dots.innerHTML = "";
+
+        top.forEach(function (item, idx) {
+          var card = document.createElement("div");
+          card.className = "cf-card";
+          card.dataset.cfIdx = String(idx);
+          card.innerHTML =
+            '<div class="cf-art" style="background:' + item.grad + ';">' +
+              '<span class="cf-rank">#' + (idx + 1) + ' · ' + item.type + '</span>' +
+              '<div>' +
+                '<div style="font-size:18px; font-weight:800; line-height:1.2;">' + item.title + '</div>' +
+                '<div style="font-size:11.5px; opacity:0.82; margin-top:4px;">' + item.year + ' · ★ ' + item.rating + '</div>' +
+              '</div>' +
+            '</div>';
+          card.addEventListener("click", function () {
+            if (idx !== cfIndex) {
+              goToSlide(idx);
+            } else {
+              openDetailModal(item);
+            }
+          });
+          stage.appendChild(card);
+
+          var dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "cf-dot" + (idx === cfIndex ? " active" : "");
+          dot.setAttribute("aria-label", "Slide " + (idx + 1));
+          dot.addEventListener("click", function () { goToSlide(idx); });
+          dots.appendChild(dot);
+        });
+
+        positionCoverflowCards(0, 0);
+        updateCoverflowMeta();
+      }
+
+      function goToSlide(nextIdx) {
+        var top = getTopFive();
+        if (!top.length) return;
+        cfIndex = (nextIdx + top.length) % top.length;
+        positionCoverflowCards(0, 0);
+        updateCoverflowMeta();
+        if (!manualThemeLocked && prefs.dynamicTheme && !prefs.customAccent) {
+          setRootAccent(top[cfIndex].accent);
+        }
+        restartCoverflowTimer();
+      }
+
+      function restartCoverflowTimer() {
+        clearInterval(cfTimer);
+        if (prefs.reduceMotion) return;
+        cfTimer = setInterval(function () {
+          goToSlide(cfIndex + 1);
+        }, 5000);
+      }
+
+      /* Live 1:1 Coverflow Swipe + lerpHex Color Morphing */
+      (function initCoverflowGestures() {
+        var stage = document.getElementById("coverflowStage");
+        if (!stage) return;
+        var dragging = false;
+        var startX = 0;
+        var startY = 0;
+        var lastX = 0;
+        var lastY = 0;
+        var startTime = 0;
+
+        stage.addEventListener("pointerdown", function (e) {
+          if (e.button !== undefined && e.button !== 0) return;
+          dragging = true;
+          startX = lastX = e.clientX;
+          startY = lastY = e.clientY;
+          startTime = Date.now();
+          clearInterval(cfTimer);
+          stage.querySelectorAll(".cf-card").forEach(function (c) { c.classList.add("dragging"); });
+        });
+
+        window.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          var dx = lastX - startX;
+          var dy = lastY - startY;
+          positionCoverflowCards(dx, dy < 0 ? dy : 0);
+
+          if (prefs.dynamicTheme && !manualThemeLocked && !prefs.customAccent) {
+            var top = getTopFive();
+            if (top.length > 1) {
+              var currentAccent = top[cfIndex].accent;
+              var targetIdx = (dx < 0 || dy < -18)
+                ? (cfIndex + 1) % top.length
+                : (cfIndex - 1 + top.length) % top.length;
+              var progress = Math.min(1, Math.max(Math.abs(dx) / 140, dy < 0 ? Math.abs(dy) / 100 : 0));
+              setRootAccent(lerpHex(currentAccent, top[targetIdx].accent, progress));
+            }
+          }
+        });
+
+        window.addEventListener("pointerup", function () {
+          if (!dragging) return;
+          dragging = false;
+          stage.querySelectorAll(".cf-card").forEach(function (c) { c.classList.remove("dragging"); });
+          var dx = lastX - startX;
+          var dy = lastY - startY;
+          var dt = Math.max(1, Date.now() - startTime);
+          var vx = dx / dt;
+          var vy = dy / dt;
+
+          if (dx < -45 || vx < -0.35 || dy < -42 || vy < -0.35) {
+            goToSlide(cfIndex + 1);
+          } else if (dx > 45 || vx > 0.35) {
+            goToSlide(cfIndex - 1);
+          } else {
+            positionCoverflowCards(0, 0);
+            syncThemeToCurrentSlide();
+            restartCoverflowTimer();
+          }
+        });
+
+        window.addEventListener("pointercancel", function () {
+          if (!dragging) return;
+          dragging = false;
+          stage.querySelectorAll(".cf-card").forEach(function (c) { c.classList.remove("dragging"); });
+          positionCoverflowCards(0, 0);
+          syncThemeToCurrentSlide();
+          restartCoverflowTimer();
+        });
+      })();
+
+      /* ==================== HOME RENDERER ==================== */
+      function createPosterCard(item) {
+        var el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML =
+          '<div class="card-thumb" style="background:' + item.grad + ';">' +
+            '<span class="card-badge">' + item.type + '</span>' +
+            '<span style="font-size:11px; font-weight:700; opacity:0.9;">★ ' + item.rating + '</span>' +
+          '</div>' +
+          '<div class="card-body">' +
+            '<div class="card-title">' + item.title + '</div>' +
+            '<div class="card-meta">' + item.year + ' · ' + (item.genre || item.format || "") + '</div>' +
+          '</div>';
+        el.addEventListener("click", function () {
+          applyThemeColor(item.accent, true);
+          openDetailModal(item);
+        });
+        return el;
+      }
+
+      function createFolderCard(name, sub, accent, filterTerm) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "folder-card";
+        btn.innerHTML =
+          '<div class="folder-left">' +
+            '<span class="folder-dot" style="background:' + accent + '; color:' + accent + ';"></span>' +
+            '<div>' +
+              '<div class="folder-name">' + name + '</div>' +
+              '<div class="folder-sub">' + sub + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<span style="color:var(--muted); font-size:14px;">›</span>';
+        btn.addEventListener("click", function () {
+          applyThemeColor(accent, true);
+          openDrawer(filterTerm || name);
+        });
+        return btn;
+      }
+
+      function renderHome() {
+        renderCoverflow();
+        var container = document.getElementById("homeContent");
+        if (!container) return;
+        container.innerHTML = "";
+
+        var items = getProfileItems();
+
+        // Trending Row
+        var h1 = document.createElement("div");
+        h1.className = "section-head";
+        h1.innerHTML = '<h2>' + (prefs.profile === "anime" ? "Trending Anime & Toons" : "Trending Now") + '</h2><button type="button" class="subtle-link" id="seeAllBtn">See All ›</button>';
+        container.appendChild(h1);
+        h1.querySelector("#seeAllBtn").addEventListener("click", function () { openDrawer(""); });
+
+        var row = document.createElement("div");
+        row.className = "poster-row";
+        items.forEach(function (it) { row.appendChild(createPosterCard(it)); });
+        container.appendChild(row);
+
+        if (prefs.profile === "anime") {
+          // 7 Anime Formats
+          var hf = document.createElement("div");
+          hf.className = "section-head";
+          hf.innerHTML = "<h2>Anime Formats</h2>";
+          container.appendChild(hf);
+          var fStrip = document.createElement("div");
+          fStrip.className = "chip-strip";
+          ANIME_FORMATS.forEach(function (fmt, idx) {
+            var palette = ["#f2a7b8", "#a855f7", "#06b6d4", "#ec4899", "#3b82f6", "#10b981", "#f59e0b"];
+            var chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "chip";
+            chip.textContent = fmt;
+            chip.addEventListener("click", function () {
+              applyThemeColor(palette[idx % palette.length], true);
+              openDrawer(fmt);
+            });
+            fStrip.appendChild(chip);
+          });
+          container.appendChild(fStrip);
+
+          // 20 Anime Genres
+          var hg = document.createElement("div");
+          hg.className = "section-head";
+          hg.innerHTML = "<h2>Anime Genres</h2>";
+          container.appendChild(hg);
+          var gStrip = document.createElement("div");
+          gStrip.className = "chip-strip";
+          ANIME_GENRES.forEach(function (gen, idx) {
+            var gPalette = ["#f43f5e", "#8b5cf6", "#06b6d4", "#10b981", "#f59e0b", "#ec4899"];
+            var chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "chip";
+            chip.textContent = gen;
+            chip.addEventListener("click", function () {
+              applyThemeColor(gPalette[idx % gPalette.length], true);
+              openDrawer(gen);
+            });
+            gStrip.appendChild(chip);
+          });
+          container.appendChild(gStrip);
+
+          // Auto-generated Year-wise Vertical Folders
+          var hy = document.createElement("div");
+          hy.className = "section-head";
+          hy.innerHTML = "<h2>Anime Year-wise Folders</h2>";
+          container.appendChild(hy);
+          var yStack = document.createElement("div");
+          yStack.className = "folder-stack";
+          ANIME_YEARS.forEach(function (yr, idx) {
+            var yCol = ["#06b6d4", "#a855f7", "#f2a7b8", "#fb7185"][idx % 4];
+            yStack.appendChild(createFolderCard(yr + " Anime Vault", "Browse " + yr + " releases", yCol, String(yr)));
+          });
+          container.appendChild(yStack);
+
+          // Anime Universes
+          var hu = document.createElement("div");
+          hu.className = "section-head";
+          hu.innerHTML = "<h2>Anime Universes & Franchises</h2>";
+          container.appendChild(hu);
+          var uStack = document.createElement("div");
+          uStack.className = "folder-stack";
+          ANIME_UNIVERSES.forEach(function (uni, idx) {
+            var uCol = ["#f2a7b8", "#a855f7", "#06b6d4", "#f43f5e", "#3b82f6"][idx % 5];
+            uStack.appendChild(createFolderCard(uni, "Franchise Collection", uCol, uni));
+          });
+          container.appendChild(uStack);
+        } else {
+          // Movie Universes
+          var hmu = document.createElement("div");
+          hmu.className = "section-head";
+          hmu.innerHTML = "<h2>Movie Universes & Franchises</h2>";
+          container.appendChild(hmu);
+          var muStack = document.createElement("div");
+          muStack.className = "folder-stack";
+          MOVIE_UNIVERSES.forEach(function (uni, idx) {
+            var mCol = ["#ff6b2b", "#dc2626", "#3b82f6", "#eab308", "#06b6d4"][idx % 5];
+            muStack.appendChild(createFolderCard(uni, "Movie Universe", mCol, uni));
+          });
+          container.appendChild(muStack);
+
+          // Series Universes
+          var hsu = document.createElement("div");
+          hsu.className = "section-head";
+          hsu.innerHTML = "<h2>Series Universes & Franchises</h2>";
+          container.appendChild(hsu);
+          var suStack = document.createElement("div");
+          suStack.className = "folder-stack";
+          SERIES_UNIVERSES.forEach(function (uni, idx) {
+            var sCol = ["#eab308", "#22c55e", "#8b5cf6", "#f43f5e"][idx % 4];
+            suStack.appendChild(createFolderCard(uni, "Series Universe", sCol, uni));
+          });
+          container.appendChild(suStack);
+        }
+      }
+
+      /* ==================== WATCHLIST VIEW ==================== */
+      function renderWatchlist() {
+        var box = document.getElementById("watchlistContent");
+        if (!box) return;
+        box.innerHTML = "";
+        if (!watchlist.length) {
+          box.innerHTML = '<div class="set-row"><div class="set-sub">Your watchlist is empty. Tap any card to add titles here.</div></div>';
+          return;
+        }
+        var grid = document.createElement("div");
+        grid.className = "poster-grid";
+        watchlist.forEach(function (id) {
+          var item = CATALOG.find(function (x) { return x.id === id; });
+          if (item) grid.appendChild(createPosterCard(item));
+        });
+        box.appendChild(grid);
+      }
+
+      /* ==================== DETAIL MODAL + SWIPE-TO-DISMISS ==================== */
+      function openDetailModal(item) {
+        if (!item) return;
+        activeModalItem = item;
+        applyThemeColor(item.accent, true);
+
+        if (!prefs.hideActivity) {
+          var hist = safeReadLS(LS_WATCH_HIST, []);
+          safeWriteLS(LS_WATCH_HIST, [item.id].concat(hist.filter(function (x) { return x !== item.id; })).slice(0, 30));
+        }
+
+        document.getElementById("modalHero").style.background = item.grad;
+        document.getElementById("modalBadge").textContent = item.type + (item.format ? " · " + item.format : "");
+        document.getElementById("modalTitle").textContent = item.title;
+        document.getElementById("modalMeta").textContent = item.year + " · " + (item.genre || "") + " · ★ " + item.rating;
+        document.getElementById("modalDesc").textContent = item.desc;
+        document.getElementById("modalWatchBtn").textContent = isInWatchlist(item.id) ? "✓ In Watchlist" : "+ Watchlist";
+
+        document.body.classList.add("modal-open");
+        document.getElementById("detailModalBackdrop").classList.add("open");
+      }
+
+      function closeDetailModal() {
+        var sheet = document.getElementById("detailModalSheet");
+        if (sheet) sheet.style.transform = "";
+        document.body.classList.remove("modal-open");
+        document.getElementById("detailModalBackdrop").classList.remove("open");
+        activeModalItem = null;
+        syncThemeToCurrentSlide();
+      }
+
+      (function initModalSwipeDismiss() {
+        var sheet = document.getElementById("detailModalSheet");
+        if (!sheet) return;
+        var sy = 0;
+        var dy = 0;
+        var active = false;
+
+        sheet.addEventListener("pointerdown", function (e) {
+          if (sheet.scrollTop > 0) return;
+          active = true;
+          sy = e.clientY;
+          dy = 0;
+          sheet.classList.add("dragging");
+        });
+        window.addEventListener("pointermove", function (e) {
+          if (!active) return;
+          dy = e.clientY - sy;
+          sheet.style.transform = "scale(1) translate3d(0, " + dy + "px, 0)";
+        });
+        window.addEventListener("pointerup", function () {
+          if (!active) return;
+          active = false;
+          sheet.classList.remove("dragging");
+          if (Math.abs(dy) > 85) {
+            closeDetailModal();
+          } else {
+            sheet.style.transform = "";
+          }
+        });
+      })();
+
+      /* ==================== CTRL+K CATALOG DRAWER + SWIPE-RIGHT-TO-DISMISS ==================== */
+      function renderDrawerResults(query) {
+        var box = document.getElementById("drawerResults");
+        if (!box) return;
+        var q = String(query || "").trim().toLowerCase();
+        var filtered = CATALOG.filter(function (item) {
+          if (!q) return true;
+          return (
+            item.title.toLowerCase().indexOf(q) !== -1 ||
+            item.type.toLowerCase().indexOf(q) !== -1 ||
+            (item.genre || "").toLowerCase().indexOf(q) !== -1 ||
+            (item.format || "").toLowerCase().indexOf(q) !== -1 ||
+            (item.universe || "").toLowerCase().indexOf(q) !== -1 ||
+            String(item.year).indexOf(q) !== -1
+          );
+        });
+
+        box.innerHTML = "";
+        if (!filtered.length) {
+          box.innerHTML = '<div class="set-row"><div class="set-sub">No matching titles in vault for "' + q + '".</div></div>';
+          return;
+        }
+
+        if (drawerMode === "grid") {
+          var grid = document.createElement("div");
+          grid.className = "poster-grid";
+          filtered.forEach(function (it) { grid.appendChild(createPosterCard(it)); });
+          box.appendChild(grid);
+        } else {
+          var list = document.createElement("div");
+          list.className = "list-view";
+          filtered.forEach(function (it) {
+            var row = document.createElement("div");
+            row.className = "list-item";
+            row.innerHTML =
+              '<div><div style="font-size:13.5px; font-weight:700;">' + it.title + '</div>' +
+              '<div style="font-size:11.5px; color:var(--muted);">' + it.type + ' · ' + it.year + ' · ' + (it.universe || "") + '</div></div>' +
+              '<span style="font-size:12px; color:var(--accent); font-weight:700;">★ ' + it.rating + '</span>';
+            row.addEventListener("click", function () { openDetailModal(it); });
+            list.appendChild(row);
+          });
+          box.appendChild(list);
+        }
+      }
+
+      function openDrawer(initialQuery) {
+        var inp = document.getElementById("drawerSearchInput");
+        if (inp) {
+          inp.value = initialQuery || "";
+          if (initialQuery && !prefs.hideActivity) {
+            var sh = safeReadLS(LS_SEARCH_HIST, []);
+            safeWriteLS(LS_SEARCH_HIST, [initialQuery].concat(sh.filter(function (x) { return x !== initialQuery; })).slice(0, 20));
+          }
+        }
+        renderDrawerResults(initialQuery || "");
+        document.getElementById("drawerBackdrop").classList.add("open");
+        document.getElementById("drawerPanel").classList.add("open");
+      }
+
+      function closeDrawer() {
+        var panel = document.getElementById("drawerPanel");
+        if (panel) panel.style.transform = "";
+        document.getElementById("drawerBackdrop").classList.remove("open");
+        document.getElementById("drawerPanel").classList.remove("open");
+        syncThemeToCurrentSlide();
+      }
+
+      (function initDrawerSwipe() {
+        var panel = document.getElementById("drawerPanel");
+        if (!panel) return;
+        var sx = 0;
+        var dx = 0;
+        var active = false;
+        panel.addEventListener("pointerdown", function (e) {
+          if (e.target.closest("input, button")) return;
+          active = true;
+          sx = e.clientX;
+          dx = 0;
+          panel.classList.add("dragging");
+        });
+        window.addEventListener("pointermove", function (e) {
+          if (!active) return;
+          dx = Math.max(0, e.clientX - sx);
+          panel.style.transform = "translate3d(" + dx + "px, 0, 0)";
+        });
+        window.addEventListener("pointerup", function () {
+          if (!active) return;
+          active = false;
+          panel.classList.remove("dragging");
+          if (dx > 85) {
+            closeDrawer();
+          } else {
+            panel.style.transform = "";
+          }
+        });
+      })();
+
+      /* ==================== INLINE MODAL HELPER ==================== */
+      function openInlineModal(html) {
+        var card = document.getElementById("inlineModalCard");
+        var bd = document.getElementById("inlineModalBackdrop");
+        if (!card || !bd) return;
+        card.innerHTML = html;
+        bd.classList.add("open");
+      }
+
+      function closeInlineModal() {
+        var bd = document.getElementById("inlineModalBackdrop");
+        if (bd) bd.classList.remove("open");
+      }
+
+      /* ==================== COMPLETE 9-CATEGORY SETTINGS ==================== */
+      function renderSettings() {
+        var root = document.getElementById("settingsRoot");
+        if (!root) return;
+
+        if (!currentSettingsCat) {
+          root.innerHTML =
+            '<div class="section-head"><h2>Settings</h2><span class="subtle-link">SMflix v2.0 Web Vault</span></div>' +
+            '<div class="settings-grid" id="setGrid"></div>';
+          var grid = root.querySelector("#setGrid");
+          SETTINGS_CATEGORIES.forEach(function (cat) {
+            var c = document.createElement("button");
+            c.type = "button";
+            c.className = "set-cat-card";
+            c.innerHTML =
+              '<div style="font-size:20px;">' + cat.icon + '</div>' +
+              '<div class="set-cat-title">' + cat.title + '</div>' +
+              '<div class="set-cat-desc">' + cat.desc + '</div>';
+            c.addEventListener("click", function () {
+              currentSettingsCat = cat.id;
+              renderSettings();
+            });
+            grid.appendChild(c);
+          });
+          return;
+        }
+
+        var meta = SETTINGS_CATEGORIES.find(function (x) { return x.id === currentSettingsCat; });
+        var html =
+          '<div class="section-head">' +
+            '<h2>' + meta.icon + ' ' + meta.title + '</h2>' +
+            '<button type="button" class="subtle-link" id="setBackBtn">← Back to Settings</button>' +
+          '</div>';
+
+        if (currentSettingsCat === "account") {
+          html +=
+            '<div class="set-row">' +
+              '<div><div class="set-label">' + (prefs.accountSignedIn ? "Signed in: " + (prefs.accountEmail || "Local User") : "Local Account") + '</div>' +
+              '<div class="set-sub">Cloud Sync <span class="badge-soon">Coming Soon</span></div></div>' +
+              '<button type="button" class="btn-glass" id="authBtn">' + (prefs.accountSignedIn ? "Sign Out" : "Sign In") + '</button>' +
+            '</div>' +
+            prefs.profiles.map(function (p) {
+              return '<div class="set-row">' +
+                '<div><div class="set-label">' + p.avatar + ' ' + p.name + (p.kids ? ' <span class="badge-soon">Kids</span>' : '') + '</div>' +
+                '<div class="set-sub">Mode: ' + (p.mode === "anime" ? "Anime & Toons" : "Cinema") + '</div></div>' +
+                '<div style="display:flex; gap:6px;">' +
+                  '<button type="button" class="seg-btn ' + (prefs.activeProfileId === p.id ? "active" : "") + '" data-use-p="' + p.id + '">' + (prefs.activeProfileId === p.id ? "Active" : "Switch") + '</button>' +
+                  '<button type="button" class="seg-btn" data-edit-p="' + p.id + '">Edit</button>' +
+                  (p.id !== "cinema" && p.id !== "anime" ? '<button type="button" class="seg-btn" data-del-p="' + p.id + '">Delete</button>' : '') +
+                '</div>' +
+              '</div>';
+            }).join("") +
+            '<div class="set-row" style="flex-direction:column; align-items:flex-start;">' +
+              '<div class="set-label">' + (editingProfileId ? "Edit Profile" : "Add Profile") + '</div>' +
+              '<div style="display:flex; gap:8px; width:100%; margin-top:8px; flex-wrap:wrap;">' +
+                '<input type="text" class="set-input" id="pNameIn" placeholder="Profile name" style="flex:1; min-width:130px;" />' +
+                '<select class="set-select" id="pModeIn"><option value="cinema">Cinema</option><option value="anime">Anime &amp; Toons</option></select>' +
+                '<button type="button" class="btn-accent" id="saveProfBtn" style="height:34px;">' + (editingProfileId ? "Save" : "+ Add") + '</button>' +
+              '</div>' +
+            '</div>';
+        } else if (currentSettingsCat === "appearance") {
+          html +=
+            '<div class="set-row"><div><div class="set-label">Surface Theme</div><div class="set-sub">OLED Black or Soft Charcoal</div></div>' +
+              '<div class="seg-group">' +
+                '<button type="button" class="seg-btn ' + (prefs.surface !== "charcoal" ? "active" : "") + '" data-surf="oled">OLED</button>' +
+                '<button type="button" class="seg-btn ' + (prefs.surface === "charcoal" ? "active" : "") + '" data-surf="charcoal">Charcoal</button>' +
+              '</div></div>' +
+            '<div class="set-row"><div><div class="set-label">Dynamic Theme</div><div class="set-sub">Auto-sync Top 5 slides &amp; drag morph</div></div><button type="button" class="toggle ' + (prefs.dynamicTheme ? "on" : "") + '" id="togDyn"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Refresh Rate</div><div class="set-sub">GPU pacing profile</div></div>' +
+              '<div class="seg-group">' +
+                ["auto", "90", "120"].map(function (hz) {
+                  return '<button type="button" class="seg-btn ' + (prefs.refreshRate === hz ? "active" : "") + '" data-hz="' + hz + '">' + (hz === "auto" ? "Auto" : hz + "Hz") + '</button>';
+                }).join("") +
+              '</div></div>' +
+            '<div class="set-row"><div><div class="set-label">Poster Ratio</div></div><select class="set-select" id="selRatio"><option value="portrait" ' + (prefs.posterStyle === "portrait" ? "selected" : "") + '>Portrait 2:3</option><option value="widescreen" ' + (prefs.posterStyle === "widescreen" ? "selected" : "") + '>Widescreen 16:9</option></select></div>' +
+            '<div class="set-row"><div><div class="set-label">Animation Effects</div></div><button type="button" class="toggle ' + (!prefs.reduceMotion ? "on" : "") + '" id="togAnim"></button></div>' +
+            '<div class="set-row" style="flex-direction:column; align-items:flex-start;">' +
+              '<div class="set-label">Category &amp; Custom Accent Pickers</div>' +
+              '<div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; margin-top:8px; font-size:12px;">' +
+                '<label style="display:flex; justify-content:space-between; align-items:center;">Movies <input type="color" class="set-color" id="colMov" value="' + prefs.movieAccent + '" /></label>' +
+                '<label style="display:flex; justify-content:space-between; align-items:center;">Series <input type="color" class="set-color" id="colSer" value="' + prefs.seriesAccent + '" /></label>' +
+                '<label style="display:flex; justify-content:space-between; align-items:center;">Anime <input type="color" class="set-color" id="colAni" value="' + prefs.animeAccent + '" /></label>' +
+                '<label style="display:flex; justify-content:space-between; align-items:center;">Years <input type="color" class="set-color" id="colYr" value="' + prefs.yearsAccent + '" /></label>' +
+              '</div>' +
+              '<div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-top:10px;">' +
+                '<span class="set-sub">Custom Override Accent</span>' +
+                '<input type="color" class="set-color" id="colCustom" value="' + (prefs.customAccent || prefs.movieAccent) + '" />' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn-glass" id="resetAppearBtn">Reset Appearance</button>';
+        } else if (currentSettingsCat === "playback") {
+          html +=
+            '<div class="set-row"><div><div class="set-label">Default Quality</div></div><select class="set-select" id="selQual">' + ["Auto","480p","720p","1080p","4K"].map(function (v) { return '<option value="' + v + '" ' + (prefs.quality === v ? "selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
+            '<div class="set-row"><div><div class="set-label">Audio Language</div></div><select class="set-select" id="selAud">' + ["English","Hindi","Japanese","Korean"].map(function (v) { return '<option value="' + v + '" ' + (prefs.audioLang === v ? "selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
+            '<div class="set-row"><div><div class="set-label">Subtitle Language</div></div><select class="set-select" id="selSub">' + ["Off","English","Hindi","Japanese"].map(function (v) { return '<option value="' + v + '" ' + (prefs.subLang === v ? "selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
+            '<div class="set-row"><div><div class="set-label">Subtitle Size (' + prefs.subSize + 'px)</div></div><input type="range" min="12" max="28" value="' + prefs.subSize + '" id="rngSub" /></div>' +
+            '<div class="set-row"><div><div class="set-label">Subtitle Style</div></div><select class="set-select" id="selSubSt">' + ["Minimal","Drop Shadow","Boxed"].map(function (v) { return '<option value="' + v + '" ' + (prefs.subStyle === v ? "selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
+            '<div class="set-row"><div><div class="set-label">Auto Play Next</div></div><button type="button" class="toggle ' + (prefs.autoplay ? "on" : "") + '" id="togAp"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Auto Play Previews</div></div><button type="button" class="toggle ' + (prefs.autoplayPreviews ? "on" : "") + '" id="togPrev"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Skip Intro</div></div><button type="button" class="toggle ' + (prefs.skipIntro ? "on" : "") + '" id="togSkip"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Playback Speed</div></div><select class="set-select" id="selSpd">' + ["0.75x","1x","1.25x","1.5x","2x"].map(function (v) { return '<option value="' + v + '" ' + (prefs.playbackSpeed === v ? "selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
+            '<div class="set-row"><div><div class="set-label">Remember Position</div></div><button type="button" class="toggle ' + (prefs.rememberPosition ? "on" : "") + '" id="togRem"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Aspect Ratio</div></div><select class="set-select" id="selAsp">' + ["Fit","Fill","Zoom","16:9"].map(function (v) { return '<option value="' + v + '" ' + (prefs.aspectRatio === v ? "selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>';
+        } else if (currentSettingsCat === "downloads") {
+          var bytes = 0;
+          try { bytes = new Blob([JSON.stringify(localStorage)]).size; } catch (e) { bytes = JSON.stringify(localStorage).length; }
+          var pct = Math.min(100, Math.max(2, Math.round((bytes / (5 * 1024 * 1024)) * 100)));
+          html +=
+            '<div class="set-row" style="flex-direction:column; align-items:flex-start;">' +
+              '<div style="width:100%; display:flex; justify-content:space-between; align-items:center;">' +
+                '<div><div class="set-label">Storage Usage</div><div class="set-sub">' + (bytes / 1024).toFixed(1) + ' KB of ~5 MB localStorage</div></div>' +
+                '<button type="button" class="btn-glass" id="clrCacheBtn">Clear Cache</button>' +
+              '</div>' +
+              '<div class="storage-bar-wrap"><div class="storage-bar-fill" style="width:' + pct + '%;"></div></div>' +
+            '</div>' +
+            '<div class="set-row"><div><div class="set-label">Download Quality</div></div><select class="set-select" id="selDlQ">' + ["480p","720p","1080p"].map(function (v) { return '<option value="' + v + '" ' + (prefs.downloadQuality === v ? "selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
+            '<div class="set-row"><div><div class="set-label">Wi-Fi Only</div></div><button type="button" class="toggle ' + (prefs.wifiOnly ? "on" : "") + '" id="togWifi"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Auto Delete Watched</div></div><button type="button" class="toggle ' + (prefs.autoDeleteWatched ? "on" : "") + '" id="togAdw"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Download Location <span class="badge-soon">Coming Soon</span></div></div></div>' +
+            '<div class="set-row"><div><div class="set-label">Offline Manager <span class="badge-soon">Coming Soon</span></div></div></div>';
+        } else if (currentSettingsCat === "privacy") {
+          html +=
+            '<div class="set-row"><div><div class="set-label">App Lock (4-digit PIN)</div><div class="set-sub">' + (prefs.appLockPin ? "PIN active" : "Not configured") + '</div></div><button type="button" class="btn-glass" id="pinBtn">' + (prefs.appLockPin ? "Change / Clear" : "Set PIN") + '</button></div>' +
+            '<div class="set-row"><div><div class="set-label">Biometric Lock <span class="badge-soon">Coming Soon</span></div></div></div>' +
+            '<div class="set-row"><div><div class="set-label">Profile PIN</div></div><button type="button" class="toggle ' + (prefs.profilePinEnabled ? "on" : "") + '" id="togPPin"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Parental Controls</div></div><button type="button" class="toggle ' + (prefs.parentalControls ? "on" : "") + '" id="togPar"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Age Rating</div></div><select class="set-select" id="selAge">' + ["All","PG-13","16+","18+"].map(function (v) { return '<option value="' + v + '" ' + (prefs.ageRating === v ? "selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
+            '<div class="set-row"><div><div class="set-label">Hide Viewing Activity</div></div><button type="button" class="toggle ' + (prefs.hideActivity ? "on" : "") + '" id="togHide"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Clear Search History</div></div><button type="button" class="btn-glass" id="clrSHBtn">Clear</button></div>' +
+            '<div class="set-row"><div><div class="set-label">Clear Watch History</div></div><button type="button" class="btn-glass" id="clrWHBtn">Clear</button></div>';
+        } else if (currentSettingsCat === "api") {
+          html +=
+            '<div class="set-row"><div><div class="set-label">TMDB API Key</div></div><div style="display:flex; gap:6px;"><input type="password" class="set-input" id="tmdbIn" value="' + (prefs.tmdbKey || "") + '" placeholder="API Key" style="width:140px;" /><button type="button" class="btn-glass" id="testTmdb">Test</button></div></div>' +
+            '<div class="set-row"><div><div class="set-label">MDBList API Key</div></div><div style="display:flex; gap:6px;"><input type="password" class="set-input" id="mdbIn" value="' + (prefs.mdblistKey || "") + '" placeholder="API Key" style="width:140px;" /><button type="button" class="btn-glass" id="testMdb">Test</button></div></div>' +
+            '<div class="set-row"><div><div class="set-label">AniList Integration</div></div><div style="display:flex; gap:8px; align-items:center;"><button type="button" class="btn-glass" id="testAni">Test</button><button type="button" class="toggle ' + (prefs.anilistEnabled ? "on" : "") + '" id="togAni"></button></div></div>' +
+            '<div class="set-row"><div><div class="set-label">TVmaze Integration</div></div><div style="display:flex; gap:8px; align-items:center;"><button type="button" class="btn-glass" id="testTvm">Test</button><button type="button" class="toggle ' + (prefs.tvmazeEnabled ? "on" : "") + '" id="togTvm"></button></div></div>' +
+            '<div class="set-row" style="flex-direction:column; align-items:flex-start;">' +
+              '<div class="set-label">Add-ons (manifest.json)</div>' +
+              '<div style="display:flex; gap:8px; width:100%; margin-top:8px;">' +
+                '<input type="text" class="set-input" id="addonIn" placeholder="https://example.com/manifest.json" style="flex:1;" />' +
+                '<button type="button" class="btn-accent" id="addAddonBtn" style="height:34px;">+ Add</button>' +
+              '</div>' +
+              prefs.addons.map(function (u, i) {
+                return '<div style="width:100%; display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px;"><span>' + u + '</span><button type="button" class="seg-btn" data-del-addon="' + i + '">Remove</button></div>';
+              }).join("") +
+            '</div>';
+        } else if (currentSettingsCat === "notifications") {
+          html +=
+            '<div class="set-row"><div><div class="set-label">Enable Notifications <span class="badge-soon">Push Soon</span></div></div><button type="button" class="toggle ' + (prefs.notificationsEnabled ? "on" : "") + '" id="togNM"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">New Episodes</div></div><button type="button" class="toggle ' + (prefs.notifEpisodes ? "on" : "") + '" id="togNE"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Movie Releases</div></div><button type="button" class="toggle ' + (prefs.notifReleases ? "on" : "") + '" id="togNR"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Anime Updates</div></div><button type="button" class="toggle ' + (prefs.notifAnime ? "on" : "") + '" id="togNA"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">Watchlist Updates</div></div><button type="button" class="toggle ' + (prefs.notifWatchlist ? "on" : "") + '" id="togNW"></button></div>' +
+            '<div class="set-row"><div><div class="set-label">App Updates</div></div><button type="button" class="toggle ' + (prefs.notifAppUpdates ? "on" : "") + '" id="togNU"></button></div>';
+        } else if (currentSettingsCat === "backup") {
+          html +=
+            '<div class="set-row"><div><div class="set-label">Backup Settings (.json)</div></div><button type="button" class="btn-glass" id="expSetBtn">Backup</button></div>' +
+            '<div class="set-row"><div><div class="set-label">Restore Settings (.json)</div></div><input type="file" id="impSetIn" accept=".json" style="font-size:11.5px; color:var(--muted); max-width:180px;" /></div>' +
+            '<div class="set-row"><div><div class="set-label">Export Watchlist (.json)</div></div><button type="button" class="btn-glass" id="expWBtn">Export</button></div>' +
+            '<div class="set-row"><div><div class="set-label">Import Watchlist (.json)</div></div><input type="file" id="impWIn" accept=".json" style="font-size:11.5px; color:var(--muted); max-width:180px;" /></div>' +
+            '<div class="set-row"><div><div class="set-label">Sync Profiles <span class="badge-soon">Coming Soon</span></div></div></div>' +
+            '<div class="set-row"><div><div class="set-label">Reset App Data</div></div><button type="button" class="btn-glass" id="resetAppBtn">Reset All</button></div>';
+        } else {
+          html +=
+            '<div class="set-row"><div><div class="set-label">SMflix v2.0 Web Vault</div><div class="set-sub">Zero-dependency OLED Liquid Glass prototype</div></div></div>' +
+            '<div class="faq-item"><button type="button" class="faq-q"><span>How does dynamic theming work?</span><span>+</span></button><div class="faq-a">Swiping or auto-sliding the Top 5 coverflow morphs the entire app accent. Tapping any card or folder locks its color until you close or return Home.</div></div>' +
+            '<div class="faq-item"><button type="button" class="faq-q"><span>Where is my data stored?</span><span>+</span></button><div class="faq-a">Everything stays privately on your device inside localStorage.</div></div>' +
+            '<div class="set-row" style="flex-direction:column; align-items:flex-start;">' +
+              '<div class="set-label">Feedback / Report a Problem</div>' +
+              '<textarea class="set-textarea" id="fbIn" placeholder="Write feedback or describe an issue..."></textarea>' +
+              '<div style="display:flex; gap:8px; margin-top:8px;">' +
+                '<button type="button" class="btn-accent" id="fbSaveBtn" style="height:34px;">Save Feedback</button>' +
+                '<button type="button" class="btn-glass" id="rpSaveBtn" style="height:34px;">Report Problem</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="set-row"><div><div class="set-label">Open Source Licenses &amp; Privacy/Terms</div><div class="set-sub">Native Web Platform APIs · No tracking</div></div><button type="button" class="btn-glass" id="licBtn">View</button></div>';
+        }
+
+        root.innerHTML = html;
+
+        var back = root.querySelector("#setBackBtn");
+        if (back) back.addEventListener("click", function () { currentSettingsCat = null; editingProfileId = null; renderSettings(); });
+
+        function bindTog(sel, key, cb) {
+          var el = root.querySelector(sel);
+          if (!el) return;
+          el.addEventListener("click", function () {
+            prefs[key] = !prefs[key];
+            savePrefs();
+            if (cb) cb(prefs[key]);
+            renderSettings();
+          });
+        }
+        function bindSel(sel, key, cb) {
+          var el = root.querySelector(sel);
+          if (!el) return;
+          el.addEventListener("change", function () {
+            prefs[key] = el.value;
+            savePrefs();
+            if (cb) cb(el.value);
+          });
+        }
+
+        // Account bindings
+        var authBtn = root.querySelector("#authBtn");
+        if (authBtn) authBtn.addEventListener("click", function () {
+          if (prefs.accountSignedIn) {
+            prefs.accountSignedIn = false; prefs.accountEmail = ""; savePrefs(); renderSettings(); showToast("Signed Out");
+          } else {
+            openInlineModal(
+              '<h3 style="margin:0 0 8px;">Local Sign In</h3>' +
+              '<input type="text" class="set-input" id="imEmail" placeholder="name@example.com" style="width:100%; margin-bottom:12px;" />' +
+              '<div style="display:flex; gap:8px; justify-content:flex-end;">' +
+                '<button type="button" class="btn-glass" id="imCancel">Cancel</button>' +
+                '<button type="button" class="btn-accent" id="imOk">Sign In</button>' +
+              '</div>'
+            );
+            document.getElementById("imCancel").onclick = closeInlineModal;
+            document.getElementById("imOk").onclick = function () {
+              prefs.accountSignedIn = true;
+              prefs.accountEmail = document.getElementById("imEmail").value.trim() || "local@smflix.app";
+              savePrefs(); closeInlineModal(); renderSettings(); showToast("Signed In");
+            };
+          }
+        });
+        root.querySelectorAll("[data-use-p]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var p = prefs.profiles.find(function (x) { return x.id === b.dataset.useP; });
+            if (p) { prefs.activeProfileId = p.id; applyProfile(p.mode, true); renderSettings(); }
+          });
+        });
+        root.querySelectorAll("[data-edit-p]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var p = prefs.profiles.find(function (x) { return x.id === b.dataset.editP; });
+            if (!p) return;
+            editingProfileId = p.id;
+            renderSettings();
+            var n = root.querySelector("#pNameIn"); var m = root.querySelector("#pModeIn");
+            if (n) n.value = p.name; if (m) m.value = p.mode;
+          });
+        });
+        root.querySelectorAll("[data-del-p]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            prefs.profiles = prefs.profiles.filter(function (x) { return x.id !== b.dataset.delP; });
+            if (prefs.activeProfileId === b.dataset.delP) prefs.activeProfileId = "cinema";
+            savePrefs(); renderSettings(); showToast("Profile Deleted");
+          });
+        });
+        var saveP = root.querySelector("#saveProfBtn");
+        if (saveP) saveP.addEventListener("click", function () {
+          var name = root.querySelector("#pNameIn").value.trim();
+          var mode = root.querySelector("#pModeIn").value;
+          if (!name) return showToast("Enter a profile name");
+          if (editingProfileId) {
+            var t = prefs.profiles.find(function (x) { return x.id === editingProfileId; });
+            if (t) { t.name = name; t.mode = mode; }
+            editingProfileId = null; showToast("Profile Updated");
+          } else {
+            prefs.profiles.push({ id: "p_" + Date.now(), name: name, avatar: newProfileAvatar, mode: mode, kids: false });
+            showToast("Profile Added");
+          }
+          savePrefs(); renderSettings();
+        });
+
+        // Appearance bindings
+        root.querySelectorAll("[data-surf]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            prefs.surface = b.dataset.surf;
+            document.documentElement.setAttribute("data-surface", prefs.surface);
+            document.body.setAttribute("data-surface", prefs.surface);
+            savePrefs(); renderSettings();
+          });
+        });
+        root.querySelectorAll("[data-hz]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            prefs.refreshRate = b.dataset.hz;
+            savePrefs(); renderSettings(); showToast("Refresh Rate: " + (b.dataset.hz === "auto" ? "Auto" : b.dataset.hz + "Hz"));
+          });
+        });
+        bindTog("#togDyn", "dynamicTheme", function (v) { if (v) syncThemeToCurrentSlide(); else setRootAccent(prefs.profile === "anime" ? prefs.animeAccent : prefs.movieAccent); });
+        bindSel("#selRatio", "posterStyle", function (v) { document.body.classList.toggle("wide-cards", v === "widescreen"); });
+        var togAnim = root.querySelector("#togAnim");
+        if (togAnim) togAnim.addEventListener("click", function () {
+          prefs.reduceMotion = !prefs.reduceMotion;
+          document.body.classList.toggle("reduce-motion", prefs.reduceMotion);
+          savePrefs(); restartCoverflowTimer(); renderSettings();
+        });
+        [["#colMov","movieAccent"],["#colSer","seriesAccent"],["#colAni","animeAccent"],["#colYr","yearsAccent"]].forEach(function (pair) {
+          var el = root.querySelector(pair[0]);
+          if (el) el.addEventListener("input", function () { prefs[pair[1]] = el.value; savePrefs(); });
+        });
+        var colC = root.querySelector("#colCustom");
+        if (colC) colC.addEventListener("input", function () { prefs.customAccent = colC.value; savePrefs(); setRootAccent(colC.value); });
+        var rstA = root.querySelector("#resetAppearBtn");
+        if (rstA) rstA.addEventListener("click", function () {
+          prefs.surface = "oled"; prefs.dynamicTheme = true; prefs.customAccent = "";
+          prefs.posterStyle = "portrait"; prefs.reduceMotion = false; prefs.refreshRate = "auto";
+          savePrefs(); applyProfile(prefs.profile, false); renderSettings(); showToast("Appearance Reset");
+        });
+
+        // Playback bindings
+        bindSel("#selQual", "quality"); bindSel("#selAud", "audioLang"); bindSel("#selSub", "subLang");
+        bindSel("#selSubSt", "subStyle"); bindSel("#selSpd", "playbackSpeed"); bindSel("#selAsp", "aspectRatio");
+        var rng = root.querySelector("#rngSub");
+        if (rng) rng.addEventListener("input", function () { prefs.subSize = Number(rng.value); savePrefs(); });
+        bindTog("#togAp", "autoplay"); bindTog("#togPrev", "autoplayPreviews"); bindTog("#togSkip", "skipIntro"); bindTog("#togRem", "rememberPosition");
+
+        // Downloads bindings
+        bindSel("#selDlQ", "downloadQuality"); bindTog("#togWifi", "wifiOnly"); bindTog("#togAdw", "autoDeleteWatched");
+        var clrC = root.querySelector("#clrCacheBtn");
+        if (clrC) clrC.addEventListener("click", function () { try { localStorage.removeItem(LS_CACHE); } catch (e) {} showToast("Cache Cleared"); renderSettings(); });
+
+        // Privacy bindings
+        var pinBtn = root.querySelector("#pinBtn");
+        if (pinBtn) pinBtn.addEventListener("click", function () {
+          openInlineModal(
+            '<h3 style="margin:0 0 8px;">4-Digit App Lock PIN</h3>' +
+            '<input type="password" maxlength="4" class="set-input" id="imPin" value="' + (prefs.appLockPin || "") + '" placeholder="Leave blank to clear" style="width:100%; margin-bottom:12px;" />' +
+            '<div style="display:flex; gap:8px; justify-content:flex-end;">' +
+              '<button type="button" class="btn-glass" id="imCancel">Cancel</button>' +
+              '<button type="button" class="btn-accent" id="imOk">Save</button>' +
+            '</div>'
+          );
+          document.getElementById("imCancel").onclick = closeInlineModal;
+          document.getElementById("imOk").onclick = function () {
+            prefs.appLockPin = document.getElementById("imPin").value.replace(/\D/g, "").slice(0, 4);
+            savePrefs(); closeInlineModal(); renderSettings(); showToast(prefs.appLockPin ? "PIN Saved" : "PIN Cleared");
+          };
+        });
+        bindTog("#togPPin", "profilePinEnabled"); bindTog("#togPar", "parentalControls"); bindSel("#selAge", "ageRating"); bindTog("#togHide", "hideActivity");
+        var csh = root.querySelector("#clrSHBtn"); if (csh) csh.addEventListener("click", function () { try { localStorage.removeItem(LS_SEARCH_HIST); } catch (e) {} showToast("Search History Cleared"); });
+        var cwh = root.querySelector("#clrWHBtn"); if (cwh) cwh.addEventListener("click", function () { try { localStorage.removeItem(LS_WATCH_HIST); } catch (e) {} showToast("Watch History Cleared"); });
+
+        // API bindings
+        var tmdb = root.querySelector("#tmdbIn"); if (tmdb) tmdb.addEventListener("change", function () { prefs.tmdbKey = tmdb.value.trim(); savePrefs(); showToast("TMDB Key Saved"); });
+        var mdb = root.querySelector("#mdbIn"); if (mdb) mdb.addEventListener("change", function () { prefs.mdblistKey = mdb.value.trim(); savePrefs(); showToast("MDBList Key Saved"); });
+        var tt = root.querySelector("#testTmdb"); if (tt) tt.addEventListener("click", function () { showToast(prefs.tmdbKey ? "TMDB Key Ready" : "Enter a key first"); });
+        var tm = root.querySelector("#testMdb"); if (tm) tm.addEventListener("click", function () { showToast(prefs.mdblistKey ? "MDBList Key Ready" : "Enter a key first"); });
+        var ta = root.querySelector("#testAni"); if (ta) ta.addEventListener("click", function () { showToast(prefs.anilistEnabled ? "AniList Ready" : "Disabled"); });
+        var tv = root.querySelector("#testTvm"); if (tv) tv.addEventListener("click", function () { showToast(prefs.tvmazeEnabled ? "TVmaze Ready" : "Disabled"); });
+        bindTog("#togAni", "anilistEnabled"); bindTog("#togTvm", "tvmazeEnabled");
+        var addA = root.querySelector("#addAddonBtn");
+        if (addA) addA.addEventListener("click", function () {
+          var u = root.querySelector("#addonIn").value.trim();
+          if (!u) return showToast("Enter manifest.json URL");
+          prefs.addons.push(u); savePrefs(); renderSettings(); showToast("Add-on Added");
+        });
+        root.querySelectorAll("[data-del-addon]").forEach(function (b) {
+          b.addEventListener("click", function () { prefs.addons.splice(Number(b.dataset.delAddon), 1); savePrefs(); renderSettings(); showToast("Removed"); });
+        });
+
+        // Notifications bindings
+        bindTog("#togNM", "notificationsEnabled"); bindTog("#togNE", "notifEpisodes"); bindTog("#togNR", "notifReleases");
+        bindTog("#togNA", "notifAnime"); bindTog("#togNW", "notifWatchlist"); bindTog("#togNU", "notifAppUpdates");
+
+        // Backup bindings
+        function dlJson(name, data) {
+          var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+        }
+        var es = root.querySelector("#expSetBtn"); if (es) es.addEventListener("click", function () { dlJson("smflix-backup.json", { prefs: prefs, watchlist: watchlist }); showToast("Backup Downloaded"); });
+        var ew = root.querySelector("#expWBtn"); if (ew) ew.addEventListener("click", function () { dlJson("smflix-watchlist.json", watchlist); showToast("Watchlist Exported"); });
+        var is = root.querySelector("#impSetIn"); if (is) is.addEventListener("change", function () {
+          var f = is.files && is.files[0]; if (!f) return;
+          var r = new FileReader();
+          r.onload = function () {
+            try {
+              var p = JSON.parse(String(r.result));
+              if (p.prefs) prefs = Object.assign({}, DEFAULT_PREFS, p.prefs);
+              if (Array.isArray(p.watchlist)) watchlist = p.watchlist;
+              savePrefs(); saveWatch(); applyProfile(prefs.profile, false); renderWatchlist(); renderSettings(); showToast("Backup Restored");
+            } catch (e) { showToast("Invalid JSON"); }
+          };
+          r.readAsText(f);
+        });
+        var iw = root.querySelector("#impWIn"); if (iw) iw.addEventListener("change", function () {
+          var f = iw.files && iw.files[0]; if (!f) return;
+          var r = new FileReader();
+          r.onload = function () {
+            try {
+              var p = JSON.parse(String(r.result));
+              if (!Array.isArray(p)) throw new Error();
+              watchlist = p; saveWatch(); renderWatchlist(); showToast("Watchlist Imported");
+            } catch (e) { showToast("Invalid JSON"); }
+          };
+          r.readAsText(f);
+        });
+        var ra = root.querySelector("#resetAppBtn");
+        if (ra) ra.addEventListener("click", function () {
+          openInlineModal(
+            '<h3 style="margin:0 0 8px;">Reset App Data?</h3>' +
+            '<p style="font-size:12.5px; color:var(--muted); margin:0 0 14px;">This clears all local profiles, watchlist, and settings.</p>' +
+            '<div style="display:flex; gap:8px; justify-content:flex-end;">' +
+              '<button type="button" class="btn-glass" id="imCancel">Cancel</button>' +
+              '<button type="button" class="btn-accent" id="imOk">Reset All</button>' +
+            '</div>'
+          );
+          document.getElementById("imCancel").onclick = closeInlineModal;
+          document.getElementById("imOk").onclick = function () {
+            try { localStorage.clear(); } catch (e) {}
+            prefs = Object.assign({}, DEFAULT_PREFS); watchlist = [];
+            closeInlineModal(); applyProfile("cinema", false); renderWatchlist(); renderSettings(); showToast("App Reset");
+          };
+        });
+
+        // Help & About bindings
+        root.querySelectorAll(".faq-q").forEach(function (q) {
+          q.addEventListener("click", function () {
+            var it = q.closest(".faq-item");
+            var open = it.classList.toggle("open");
+            q.querySelector("span:last-child").textContent = open ? "−" : "+";
+          });
+        });
+        function saveFb(kind) {
+          var box = root.querySelector("#fbIn");
+          var txt = box ? box.value.trim() : "";
+          if (!txt) return showToast("Write a message first");
+          var arr = safeReadLS(LS_FEEDBACK, []);
+          arr.push({ kind: kind, text: txt, at: Date.now() });
+          safeWriteLS(LS_FEEDBACK, arr);
+          if (box) box.value = "";
+          showToast(kind === "problem" ? "Problem Reported Locally" : "Feedback Saved");
+        }
+        var fb = root.querySelector("#fbSaveBtn"); if (fb) fb.addEventListener("click", function () { saveFb("feedback"); });
+        var rp = root.querySelector("#rpSaveBtn"); if (rp) rp.addEventListener("click", function () { saveFb("problem"); });
+        var lic = root.querySelector("#licBtn"); if (lic) lic.addEventListener("click", function () {
+          openInlineModal(
+            '<h3 style="margin:0 0 8px;">Licenses &amp; Privacy</h3>' +
+            '<p style="font-size:12.5px; color:var(--muted); line-height:1.55; margin:0 0 14px;">Built with zero external dependencies using native HTML/CSS/JS. No telemetry, cookies, or tracking. All data stays in localStorage.</p>' +
+            '<button type="button" class="btn-accent" id="imOk" style="width:100%;">Close</button>'
+          );
+          document.getElementById("imOk").onclick = closeInlineModal;
+        });
+      }
+
+      /* ==================== NAVIGATION & GLOBAL EVENTS ==================== */
+      function switchView(viewName) {
+        document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+        document.querySelectorAll(".nav-btn").forEach(function (b) { b.classList.toggle("active", b.dataset.nav === viewName); });
+
+        if (viewName === "watchlist") {
+          document.getElementById("viewWatchlist").classList.add("active");
+          renderWatchlist();
+        } else if (viewName === "settings") {
+          document.getElementById("viewSettings").classList.add("active");
+          renderSettings();
+        } else {
+          document.getElementById("viewHome").classList.add("active");
+          syncThemeToCurrentSlide();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.querySelectorAll("[data-nav]").forEach(function (btn) {
+        btn.addEventListener("click", function () { switchView(btn.dataset.nav); });
+      });
+      document.querySelectorAll("[data-switch-profile]").forEach(function (btn) {
+        btn.addEventListener("click", function () { applyProfile(btn.dataset.switchProfile, true); });
+      });
+
+      document.getElementById("brandHomeBtn").addEventListener("click", function () { switchView("home"); });
+      document.getElementById("openSearchBtn").addEventListener("click", function () { openDrawer(""); });
+      document.getElementById("drawerCloseBtn").addEventListener("click", closeDrawer);
+      document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+      document.getElementById("drawerSearchInput").addEventListener("input", function (e) { renderDrawerResults(e.target.value); });
+      document.getElementById("drawerGridBtn").addEventListener("click", function () {
+        drawerMode = "grid";
+        this.classList.add("active");
+        document.getElementById("drawerListBtn").classList.remove("active");
+        renderDrawerResults(document.getElementById("drawerSearchInput").value);
+      });
+      document.getElementById("drawerListBtn").addEventListener("click", function () {
+        drawerMode = "list";
+        this.classList.add("active");
+        document.getElementById("drawerGridBtn").classList.remove("active");
+        renderDrawerResults(document.getElementById("drawerSearchInput").value);
+      });
+
+      document.getElementById("cfOpenBtn").addEventListener("click", function () {
+        var top = getTopFive();
+        if (top[cfIndex]) openDetailModal(top[cfIndex]);
+      });
+      document.getElementById("cfWatchBtn").addEventListener("click", function () {
+        var top = getTopFive();
+        if (top[cfIndex]) toggleWatchlist(top[cfIndex].id);
+      });
+
+      document.getElementById("modalCloseBtn").addEventListener("click", closeDetailModal);
+      document.getElementById("modalBackBtn").addEventListener("click", closeDetailModal);
+      document.getElementById("detailModalBackdrop").addEventListener("click", function (e) {
+        if (e.target === e.currentTarget) closeDetailModal();
+      });
+      document.getElementById("modalWatchBtn").addEventListener("click", function () {
+        if (activeModalItem) toggleWatchlist(activeModalItem.id);
+      });
+
+      document.getElementById("clearWatchlistBtn").addEventListener("click", function () {
+        watchlist = [];
+        saveWatch();
+        renderWatchlist();
+        showToast("Watchlist Cleared");
+      });
+
+      document.getElementById("resetThemePill").addEventListener("click", function () {
+        syncThemeToCurrentSlide();
+        showToast("Theme restored to Spotlight");
+      });
+
+      document.getElementById("inlineModalBackdrop").addEventListener("click", function (e) {
+        if (e.target === e.currentTarget) closeInlineModal();
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          openDrawer("");
+        } else if (e.key === "Escape") {
+          closeInlineModal();
+          closeDetailModal();
+          closeDrawer();
+          syncThemeToCurrentSlide();
+        } else if (e.key === "ArrowRight") {
+          goToSlide(cfIndex + 1);
+        } else if (e.key === "ArrowLeft") {
+          goToSlide(cfIndex - 1);
+        }
+      });
+
+      /* ==================== INITIAL BOOT ==================== */
+      applyProfile(prefs.profile || "cinema", false);
+    });
+  </script>
+</body>
+</html>
