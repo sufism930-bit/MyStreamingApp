@@ -2497,30 +2497,28 @@
         }
         var es=root.querySelector("#expSetBtn");if(es)es.addEventListener("click",function(){var exported=Object.assign({},prefs);delete exported.tmdbKey;delete exported.mdblistKey;delete exported.appLockPin;delete exported.appLockPinHash;delete exported.appLockPinSalt;dlJson("smflix-backup.json",{prefs:exported,watchlist:watchlist});showToast("Backup downloaded (API keys and PIN verifier excluded)");});
         var ew = root.querySelector("#expWBtn"); if (ew) ew.addEventListener("click", function () { dlJson("smflix-watchlist.json", watchlist); showToast("Watchlist Exported"); });
-        var is = root.querySelector("#impSetIn"); if (is) is.addEventListener("change", function () {
-          var f = is.files && is.files[0]; if (!f) return;
-          var r = new FileReader();
-          r.onload = function () {
-            try {
-              var p = JSON.parse(String(r.result));
-              if (p.prefs) prefs = Object.assign({}, DEFAULT_PREFS, p.prefs);
-              if (Array.isArray(p.watchlist)) watchlist = p.watchlist;
-              savePrefs(); saveWatch(); applyProfile(prefs.profile, false); renderWatchlist(); renderSettings(); showToast("Backup Restored");
-            } catch (e) { showToast("Invalid JSON"); }
-          };
-          r.readAsText(f);
+        var is=root.querySelector("#impSetIn");if(is)is.addEventListener("change",function(){
+          var f=is.files&&is.files[0];if(!f)return;if(f.size>1024*1024){showToast("Backup too large (1 MB maximum)");is.value="";return;}
+          var r=new FileReader();r.onload=function(){try{
+            var p=JSON.parse(String(r.result));if(!p||typeof p!=="object"||Array.isArray(p)||!p.prefs||typeof p.prefs!=="object"||Array.isArray(p.prefs))throw new Error("Invalid backup schema");
+            var clean=Object.assign({},DEFAULT_PREFS);
+            Object.keys(DEFAULT_PREFS).forEach(function(k){if(!Object.prototype.hasOwnProperty.call(p.prefs,k)||["tmdbKey","mdblistKey","appLockPin","appLockPinHash","appLockPinSalt"].indexOf(k)>=0)return;var v=p.prefs[k],d=DEFAULT_PREFS[k];if(typeof v===typeof d&&(typeof v!=="object"||Array.isArray(v)))clean[k]=v;});
+            if(!Array.isArray(clean.profiles)||clean.profiles.length>6||!Array.isArray(clean.addons))throw new Error("Invalid profile data");
+            clean.profiles=clean.profiles.filter(function(x){return x&&typeof x.id==="string"&&typeof x.name==="string";}).map(function(x){return{id:x.id.slice(0,80),name:x.name.trim().slice(0,40),avatar:typeof x.avatar==="string"?x.avatar.slice(0,12):"🎬",mode:x.mode==="anime"?"anime":"cinema",kids:!!x.kids};});
+            clean.addons=clean.addons.filter(function(u){return typeof u==="string"&&/^https:\/\//i.test(u)&&u.length<2048;}).slice(0,20);
+            clean.movieAccent=/^#[0-9a-fA-F]{6}$/.test(clean.movieAccent)?clean.movieAccent:DEFAULT_PREFS.movieAccent;
+            clean.seriesAccent=/^#[0-9a-fA-F]{6}$/.test(clean.seriesAccent)?clean.seriesAccent:DEFAULT_PREFS.seriesAccent;
+            clean.animeAccent=/^#[0-9a-fA-F]{6}$/.test(clean.animeAccent)?clean.animeAccent:DEFAULT_PREFS.animeAccent;
+            clean.yearsAccent=/^#[0-9a-fA-F]{6}$/.test(clean.yearsAccent)?clean.yearsAccent:DEFAULT_PREFS.yearsAccent;
+            clean.customAccent=clean.customAccent&&/^#[0-9a-fA-F]{6}$/.test(clean.customAccent)?clean.customAccent:"";
+            if(p.watchlist!=null&&(!Array.isArray(p.watchlist)||p.watchlist.length>500))throw new Error("Invalid watchlist");
+            prefs=clean;if(Array.isArray(p.watchlist))watchlist=p.watchlist.filter(function(x){return x&&(typeof x.id==="string"||typeof x.id==="number")&&typeof x.title==="string";}).slice(0,500);
+            savePrefs();saveWatch();applyProfile(prefs.profile,false);renderWatchlist();renderSettings();showToast("Validated backup restored");
+          }catch(e){showToast("Invalid or unsupported backup file");}is.value="";};r.readAsText(f);
         });
-        var iw = root.querySelector("#impWIn"); if (iw) iw.addEventListener("change", function () {
-          var f = iw.files && iw.files[0]; if (!f) return;
-          var r = new FileReader();
-          r.onload = function () {
-            try {
-              var p = JSON.parse(String(r.result));
-              if (!Array.isArray(p)) throw new Error();
-              watchlist = p; saveWatch(); renderWatchlist(); showToast("Watchlist Imported");
-            } catch (e) { showToast("Invalid JSON"); }
-          };
-          r.readAsText(f);
+        var iw=root.querySelector("#impWIn");if(iw)iw.addEventListener("change",function(){
+          var f=iw.files&&iw.files[0];if(!f)return;if(f.size>1024*1024){showToast("Watchlist too large (1 MB maximum)");iw.value="";return;}
+          var r=new FileReader();r.onload=function(){try{var p=JSON.parse(String(r.result));if(!Array.isArray(p)||p.length>500)throw new Error("Invalid watchlist");watchlist=p.filter(function(x){return x&&(typeof x.id==="string"||typeof x.id==="number")&&typeof x.title==="string";}).slice(0,500);saveWatch();renderWatchlist();showToast("Validated watchlist imported");}catch(e){showToast("Invalid watchlist JSON");}iw.value="";};r.readAsText(f);
         });
         var ra = root.querySelector("#resetAppBtn");
         if (ra) ra.addEventListener("click", function () {
@@ -2664,7 +2662,7 @@
       });
 
       /* ==================== INITIAL BOOT ==================== */
-      applyProfile(prefs.profile || "cinema", false);
+      migrateLegacyPin().finally(function(){ applyProfile(prefs.profile || "cinema", false); });
     });
   </script>
 </body>
