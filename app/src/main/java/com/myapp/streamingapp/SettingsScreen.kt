@@ -122,7 +122,7 @@ private fun itemsFor(section: String): List<PreferenceItem> = when (section) {
         PreferenceItem("animations", "Animation Effects", "choice", "On", listOf("On", "Reduced", "Off")),
         PreferenceItem("refresh_rate", "Display Refresh Rate", "choice", "Auto", listOf("Auto", "60 Hz", "120 Hz")),
         PreferenceItem("haptics", "Haptic Intensity", "choice", "Strong", listOf("Off", "Light", "Strong")),
-        PreferenceItem("logo_picker", "Logo & Branding", "action", detail = "Choose one of five SMflix logo themes")
+        PreferenceItem("logo_picker", "Logo & Branding", "info", detail = "Choose one of five SMflix logo themes below")
     )
     "playback" -> listOf(
         PreferenceItem("video_quality", "Default Video Quality", "choice", "Auto", listOf("Auto", "480p", "720p", "1080p", "4K")),
