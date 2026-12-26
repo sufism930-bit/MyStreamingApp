@@ -1,6 +1,9 @@
 package com.myapp.streamingapp
 
+import android.graphics.Color as AndroidColor
+import android.os.Build
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -62,6 +65,17 @@ private val SmflixColors = darkColorScheme(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Keep Android's system navigation area consistent with SMflix's OLED canvas.
+        window.navigationBarColor = AndroidColor.rgb(5, 5, 7)
+        window.statusBarColor = AndroidColor.rgb(5, 5, 7)
+        window.decorView.systemUiVisibility = window.decorView.systemUiVisibility and
+            View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv() and
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
         setContent { MaterialTheme(colorScheme = SmflixColors.copy(primary = SmflixThemeState.accent)) { AppRoot() } }
         lifecycleScope.launch {
             SmflixUiPreferences.refreshRate(this@MainActivity).collectLatest { preference ->
@@ -71,7 +85,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-}
+    }
 }
 
 data class NavItem(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
