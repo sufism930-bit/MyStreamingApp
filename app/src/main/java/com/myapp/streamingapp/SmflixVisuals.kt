@@ -24,6 +24,7 @@ fun SmflixAmbientBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val accent = SmflixThemeState.accent
     val motion = rememberInfiniteTransition(label = "ambient-mesh")
     val burgundyX by motion.animateFloat(
         initialValue = 0.08f, targetValue = 0.34f,
@@ -60,6 +61,15 @@ fun SmflixAmbientBackground(
             drawCircle(
                 Brush.radialGradient(listOf(Color(0xFF0891B2).copy(alpha = 0.12f), Color.Transparent), center = Offset(size.width * 0.18f, size.height * cyanY), radius = radius * 0.72f),
                 radius = radius * 0.72f, center = Offset(size.width * 0.18f, size.height * cyanY)
+            )
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(accent.copy(alpha = 0.10f), accent.copy(alpha = 0.025f), Color.Transparent),
+                    center = Offset(size.width * 0.52f, size.height * 0.48f),
+                    radius = radius * 0.92f
+                ),
+                radius = radius * 0.92f,
+                center = Offset(size.width * 0.52f, size.height * 0.48f)
             )
         }
         content()
