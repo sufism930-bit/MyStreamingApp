@@ -1539,14 +1539,33 @@
       var newProfileAvatar = "🍿";
       var toastTimer = null;
 
-      function savePrefs() { safeWriteLS(LS_PREFS, prefs); }
+      function savePrefs() {
+        var safePrefs = Object.assign({}, prefs);
+        delete safePrefs.tmdbKey;
+        delete safePrefs.mdblistKey;
+        delete safePrefs.appLockPin;
+        safeWriteLS(LS_PREFS, safePrefs);
+      }
+      function loadNativeSecrets() {
+        if (!window.SmflixNative) return;
+        ["tmdb", "mdblist"].forEach(function (name) {
+          var prop = name === "tmdb" ? "tmdbKey" : "mdblistKey";
+          var stored = window.SmflixNative.getSecret(name) || "";
+          if (!stored && prefs[prop] && window.SmflixNative.setSecret(name, prefs[prop])) stored = prefs[prop];
+          prefs[prop] = stored;
+        });
+        savePrefs();
+      }
       function saveWatch() { safeWriteLS(LS_WATCH, watchlist); }
       function escapeHTML(value){return String(value==null?"":value).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];});}
       function bytesToHex(bytes){return Array.from(new Uint8Array(bytes)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");}
       function hexToBytes(hex){var out=new Uint8Array(hex.length/2);for(var i=0;i<out.length;i++)out[i]=parseInt(hex.slice(i*2,i*2+2),16);return out;}
       async function createPinVerifier(pin){if(!window.crypto||!window.crypto.subtle||!window.crypto.getRandomValues)throw new Error("Secure PIN storage unavailable");var salt=window.crypto.getRandomValues(new Uint8Array(16));var key=await window.crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);var bits=await window.crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:210000,hash:"SHA-256"},key,256);return{salt:bytesToHex(salt),hash:bytesToHex(bits)};}
       async function verifyPin(pin,saltHex,expectedHex){if(!window.crypto||!window.crypto.subtle)throw new Error("Secure PIN verification unavailable");var key=await window.crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);var bits=await window.crypto.subtle.deriveBits({name:"PBKDF2",salt:hexToBytes(saltHex),iterations:210000,hash:"SHA-256"},key,256);var actual=bytesToHex(bits);if(actual.length!==expectedHex.length)return false;var diff=0;for(var i=0;i<actual.length;i++)diff|=actual.charCodeAt(i)^expectedHex.charCodeAt(i);return diff===0;}
-      async function migrateLegacyPin(){if(!prefs.appLockPin||prefs.appLockPinHash)return;try{var verifier=await createPinVerifier(String(prefs.appLockPin));prefs.appLockPinHash=verifier.hash;prefs.appLockPinSalt=verifier.salt;prefs.appLockPin="";savePrefs();}catch(e){showToast("Could not migrate legacy PIN. Reconfigure it in Privacy & Security.");}}
+      async function migrateLegacyPin() {
+        if (!prefs.appLockPin || prefs.appLockPinHash || !window.SmflixNative || window.SmflixNative.hasAppPin()) return;
+        if (window.SmflixNative.setAppPin(String(prefs.appLockPin))) { prefs.appLockPin = ""; savePrefs(); }
+      }
 
       function showToast(msg) {
         var el = document.getElementById("toast");
@@ -2345,7 +2364,7 @@
             '<div class="set-row"><div><div class="set-label">Offline Manager <span class="badge-soon">Coming Soon</span></div></div></div>';
         } else if (currentSettingsCat === "privacy") {
           html +=
-            '<div class="set-row"><div><div class="set-label">Local PIN Verifier (Prototype)</div><div class="set-sub">' + ((prefs.appLockPinHash||prefs.appLockPin) ? "Verifier stored · native app lock not enforced yet" : "Not configured") + '</div></div><button type="button" class="btn-glass" id="pinBtn">' + ((prefs.appLockPinHash||prefs.appLockPin) ? "Change / Clear" : "Set PIN") + '</button></div>' +
+            '<div class="set-row"><div><div class="set-label">Native App Lock PIN</div><div class="set-sub">' + ((window.SmflixNative && window.SmflixNative.hasAppPin()) ? "Enabled · Android Keystore protected" : ((prefs.appLockPinHash||prefs.appLockPin) ? "Legacy PIN · set again to enable native lock" : "Not configured")) + '</div></div><button type="button" class="btn-glass" id="pinBtn">' + ((window.SmflixNative && window.SmflixNative.hasAppPin()) || prefs.appLockPinHash || prefs.appLockPin ? "Change / Clear" : "Set PIN") + '</button></div>' +
             '<div class="set-row"><div><div class="set-label">Biometric Lock <span class="badge-soon">Coming Soon</span></div></div></div>' +
             '<div class="set-row"><div><div class="set-label">Profile PIN</div></div><button type="button" class="toggle ' + (prefs.profilePinEnabled ? "on" : "") + '" id="togPPin"></button></div>' +
             '<div class="set-row"><div><div class="set-label">Parental Controls</div></div><button type="button" class="toggle ' + (prefs.parentalControls ? "on" : "") + '" id="togPar"></button></div>' +
