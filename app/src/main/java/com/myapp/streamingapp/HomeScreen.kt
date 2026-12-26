@@ -7,7 +7,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -53,7 +59,13 @@ private val SeriesAccent = Color(0xFF0EA5E9)
 private val AnimeAccent = Color(0xFFF472B6)
 private val YearAccent = Color(0xFF818CF8)
 
-private fun sectionAccent(title: String): Color = SmflixThemeState.accent
+private fun sectionAccent(title: String): Color = when {
+    title.contains("anime", ignoreCase = true) -> AnimeAccent
+    title.contains("year", ignoreCase = true) -> YearAccent
+    title.contains("series", ignoreCase = true) || title.contains("TV", ignoreCase = true) -> SeriesAccent
+    title.contains("movie", ignoreCase = true) -> MovieAccent
+    else -> SmflixThemeState.accent
+}
 
 private data class HomeGenre(val title: String, val id: Int, val isTv: Boolean = false)
 
@@ -257,7 +269,7 @@ fun HomeScreen(onOpenTmdbSettings: () -> Unit = {}, onOpenContent: (Int, String)
                         label = "SMflix spotlight"
                     ) { currentIndex ->
                         FeaturedCarousel(
-                            movie = featuredItems[currentIndex], index = currentIndex, total = featuredItems.size,
+                            movie = featuredItems[currentIndex], index = currentIndex, total = featuredItems.size, animationMode = animationMode,
                             onPrevious = { featuredIndex = if (currentIndex == 0) featuredItems.lastIndex else currentIndex - 1 },
                             onNext = { featuredIndex = if (currentIndex == featuredItems.lastIndex) 0 else currentIndex + 1 },
                             onClick = { onOpenContent(featuredItems[currentIndex].id, featuredItems[currentIndex].contentType) }
@@ -385,14 +397,36 @@ private fun TmdbSetupPrompt(onOpenSettings: () -> Unit) {
 }
 
 @Composable
-private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, onPrevious: () -> Unit, onNext: () -> Unit, onClick: () -> Unit) {
+private fun FeaturedCarousel(movie: Movie, index: Int, total: Int, animationMode: String, onPrevious: () -> Unit, onNext: () -> Unit, onClick: () -> Unit) {
     val context = LocalContext.current
     val hapticIntensity by SmflixUiPreferences.hapticIntensity(context).collectAsState(initial = "Strong")
     val image = tmdbImage(movie.backdrop_path, "w780") ?: tmdbImage(movie.poster_path, "w500")
+    val kenBurns = rememberInfiniteTransition(label = "spotlight-ken-burns")
+    val zoom by kenBurns.animateFloat(
+        initialValue = 1f, targetValue = if (animationMode == "Off") 1f else 1.12f,
+        animationSpec = infiniteRepeatable(tween(if (animationMode == "Reduced") 16000 else 9000), RepeatMode.Reverse),
+        label = "spotlight-image-zoom"
+    )
+    val progress = remember(index) { Animatable(0f) }
+    LaunchedEffect(index, total, animationMode) {
+        if (animationMode == "Off") progress.snapTo(1f)
+        else {
+            progress.snapTo(0f)
+            progress.animateTo(1f, animationSpec = tween(if (animationMode == "Reduced") 10000 else 6500))
+        }
+    }
     Box(Modifier.fillMaxWidth().height(450.dp).clickable { SmflixHaptics.perform(context, hapticIntensity, strong = true); onClick() }) {
-        if (image != null) AsyncImage(model = image, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else Box(Modifier.fillMaxSize().background(SurfaceBlack))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.45f), ScreenBlack))))
+        if (image != null) AsyncImage(
+            model = image, contentDescription = movie.displayTitle, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }
+        ) else Box(Modifier.fillMaxSize().background(SurfaceBlack))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.02f), Color.Black.copy(alpha = 0.42f), ScreenBlack))))
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
+                .height(2.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.20f))
+        ) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).background(SmflixThemeState.accent))
+        }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp)) {
             Surface(color = Color.White, shape = RoundedCornerShape(50)) {
                 Text("SPOTLIGHT • ${if (movie.contentType == "tv") "SERIES" else "MOVIE"}", color = Color(0xFF09090B), fontSize = 10.sp,
